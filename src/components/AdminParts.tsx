@@ -18,7 +18,7 @@ export function ReportActions({ id, targetType, targetId }: { id: string; target
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  async function run(fn: () => Promise<{ error: unknown } | void>) {
+  async function run(fn: () => PromiseLike<{ error: unknown } | void>) {
     setBusy(true)
     setError('')
     const res = await fn()
