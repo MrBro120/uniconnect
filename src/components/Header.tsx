@@ -1,8 +1,21 @@
 import Link from 'next/link'
-import { GraduationCap, Heart, MessageCircle, Shield } from 'lucide-react'
+import { GraduationCap, Search, Tag } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import NotificationBell from './NotificationBell'
+import AvatarMenu from './AvatarMenu'
 import NavRow from './NavRow'
+
+function SearchBox({ className = '' }: { className?: string }) {
+  return (
+    <form action="/search" role="search" className={`flex min-w-0 items-center gap-2 rounded-full border border-slate-300 bg-slate-50 px-3 sm:px-4 transition focus-within:border-brand-500 focus-within:bg-white ${className}`}>
+      <Search size={18} className="hidden shrink-0 text-slate-400 sm:block" />
+      <label htmlFor={`q-${className.length}`} className="sr-only">Search products, gigs, services</label>
+      <input id={`q-${className.length}`} name="q" type="search" placeholder="Search products, gigs, services..." className="min-h-[44px] min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400" />
+    </form>
+  )
+}
+
+const sellBtn = 'inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-gold-500 px-4 sm:px-5 text-sm font-extrabold text-brand-900 transition hover:bg-gold-400 active:scale-95'
 
 export default async function Header() {
   const supabase = await createClient()
@@ -26,54 +39,44 @@ export default async function Header() {
   const isStaff = role === 'admin' || role === 'moderator'
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:gap-4 sm:px-4 sm:py-3">
-        <Link href="/" className="flex items-center gap-2">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-white">
-            <GraduationCap size={22} />
-          </span>
-          <span className={`leading-tight ${user ? 'hidden sm:block' : ''}`}>
-            <span className="block text-xl font-extrabold tracking-tight text-brand-900">UniConnect</span>
-            <span className="hidden text-[11px] font-medium text-slate-500 sm:block">Connect • Trade • Grow</span>
-          </span>
-        </Link>
+    <>
+      <header className="border-b border-slate-100 bg-white md:sticky md:top-0 md:z-40 md:border-b-0 md:shadow-sm">
+        <div className="mx-auto max-w-7xl px-3 sm:px-4">
+          <div className="flex items-center gap-3 py-2 md:py-3">
+            <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="UniConnect home">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-white">
+                <GraduationCap size={22} />
+              </span>
+              <span className="leading-none">
+                <span className="block text-xl font-extrabold tracking-tight text-brand-900">UniConnect</span>
+                <span className="mt-0.5 block text-[10px] font-medium text-slate-500">Connect • Trade • Grow</span>
+              </span>
+            </Link>
 
-        <div className="ml-auto flex items-center gap-0.5 sm:gap-1.5">
-          {user ? (
-            <>
-              {isStaff && (
-                <Link href="/admin" aria-label="Admin dashboard" className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-slate-100 sm:h-11 sm:w-11">
-                  <Shield size={20} />
-                </Link>
+            <SearchBox className="mx-4 hidden max-w-2xl flex-1 md:flex" />
+            <Link href="/sell" className={`${sellBtn} hidden md:inline-flex`}><Tag size={16} />Sell</Link>
+
+            <div className="ml-auto flex items-center gap-1 md:ml-0">
+              {user ? (
+                <>
+                  <NotificationBell userId={user.id} initialCount={unread} />
+                  <AvatarMenu initial={initial} name={name} isStaff={isStaff} />
+                </>
+              ) : (
+                <>
+                  <Link href="/login" className="whitespace-nowrap rounded-full px-3 py-2.5 text-sm font-semibold hover:bg-slate-100">Log in</Link>
+                  <Link href="/signup" className="whitespace-nowrap rounded-full bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700 active:scale-95">Sign up</Link>
+                </>
               )}
-              <Link href="/saved" aria-label="Saved listings" className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-slate-100 sm:h-11 sm:w-11">
-                <Heart size={20} />
-              </Link>
-              <Link href="/messages" aria-label="Messages" className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-slate-100 sm:h-11 sm:w-11">
-                <MessageCircle size={20} />
-              </Link>
-              <NotificationBell userId={user.id} initialCount={unread} />
-              <Link href="/sell" className="hidden rounded-full bg-gold-500 px-4 py-2.5 text-sm font-bold text-brand-900 hover:bg-gold-400 sm:block">
-                Sell
-              </Link>
-              <Link href="/dashboard" aria-label="My dashboard" className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">
-                {initial}
-              </Link>
-            </>
-          ) : (
-            <>
-              <Link href="/login" className="whitespace-nowrap rounded-full px-3 py-2.5 text-sm font-semibold hover:bg-slate-100">
-                Log in
-              </Link>
-              <Link href="/signup" className="whitespace-nowrap rounded-full bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
-                Sign up
-              </Link>
-            </>
-          )}
+            </div>
+          </div>
+          <div className="flex items-center gap-2 pb-2 md:hidden">
+            <SearchBox className="flex-1" />
+            <Link href="/sell" className={sellBtn}><Tag size={16} />Sell</Link>
+          </div>
         </div>
-      </div>
-
+      </header>
       <NavRow />
-    </header>
+    </>
   )
 }

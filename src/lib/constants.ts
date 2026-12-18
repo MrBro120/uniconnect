@@ -57,3 +57,5 @@ export const UPLOAD_PREFIX = {
 export type UploadPurpose = keyof typeof UPLOAD_PREFIX
 
 export const DEFAULT_CURRENCY = process.env.NEXT_PUBLIC_CURRENCY || 'UGX'
+
+export const CONDITION_LABEL: Record<string, string> = Object.fromEntries(CONDITIONS.map((c) => [c.value, c.label]))

@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { requireUser } from '@/lib/auth'
 import { timeAgo } from '@/lib/format'
 import { AnnouncementForm, ReportActions, UniversityForm, VerifyToggle } from '@/components/AdminParts'
+import FlashSaleAdmin, { type FlashCampaign, type FlashProduct } from '@/components/FlashSaleAdmin'
 
 const LINK_FOR: Record<string, string> = { product: '/marketplace', service: '/services', gig: '/gigs', job: '/jobs', post: '/community', user: '/u' }
 
@@ -22,6 +23,14 @@ export default async function AdminPage() {
     supabase.from('profiles').select('id,full_name,is_verified,role,created_at').order('created_at', { ascending: false }).limit(20),
     supabase.from('universities').select('id,name').order('name'),
   ])
+
+  const isAdmin = profile.role === 'admin'
+  const [flashRes, flashProducts] = isAdmin
+    ? await Promise.all([
+        supabase.from('flash_sales').select('id,sale_price,starts_at,ends_at,is_active,product:products(title,price,currency)').order('created_at', { ascending: false }).limit(30),
+        supabase.from('products').select('id,title,price,currency').eq('status', 'active').order('created_at', { ascending: false }).limit(200),
+      ])
+    : [null, null]
 
   const reports = (reportRows.data ?? []) as unknown as { id: string; target_type: string; target_id: string; reason: string; details: string | null; created_at: string; reporter: { full_name: string | null } | null }[]
 
@@ -62,6 +71,15 @@ export default async function AdminPage() {
           <p className="mt-3 text-slate-500">No open reports. 🎉</p>
         )}
       </section>
+
+      {isAdmin && (
+        <FlashSaleAdmin
+          userId={user.id}
+          products={(flashProducts?.data ?? []) as unknown as FlashProduct[]}
+          campaigns={(flashRes?.data ?? []) as unknown as FlashCampaign[]}
+          tableMissing={!!flashRes?.error}
+        />
+      )}
 
       <div className="mt-8 grid gap-6 md:grid-cols-2">
         <AnnouncementForm userId={user.id} universities={unis.data ?? []} />
