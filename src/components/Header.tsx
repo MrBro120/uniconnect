@@ -1,14 +1,8 @@
 import Link from 'next/link'
-import { Briefcase, GraduationCap, Heart, Home, MessageCircle, Search, ShoppingBag, Users, Wrench, Zap, Calendar, Shield } from 'lucide-react'
+import { GraduationCap, Heart, MessageCircle, Shield } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import NotificationBell from './NotificationBell'
-
-const NAV = [
-  { href: '/', label: 'Home', icon: Home },
-  { href: '/gigs', label: 'Gigs & Jobs', icon: Zap },
-  { href: '/services', label: 'Services', icon: Wrench },
-  { href: '/lost-found', label: 'Lost & Found', icon: Search },
-]
+import NavRow from './NavRow'
 
 export default async function Header() {
   const supabase = await createClient()
@@ -33,38 +27,29 @@ export default async function Header() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3">
+      <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:gap-4 sm:px-4 sm:py-3">
         <Link href="/" className="flex items-center gap-2">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-white">
             <GraduationCap size={22} />
           </span>
-          <span className="leading-tight">
+          <span className={`leading-tight ${user ? 'hidden sm:block' : ''}`}>
             <span className="block text-xl font-extrabold tracking-tight text-brand-900">UniConnect</span>
             <span className="hidden text-[11px] font-medium text-slate-500 sm:block">Connect • Trade • Grow</span>
           </span>
         </Link>
 
-        <nav className="ml-4 hidden flex-1 items-center gap-0.5 xl:flex" aria-label="Main">
-          {NAV.map(({ href, label, icon: Icon }) => (
-            <Link key={href} href={href} className="flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-700">
-              <Icon size={15} />
-              {label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="ml-auto flex items-center gap-0.5 sm:gap-1.5">
           {user ? (
             <>
               {isStaff && (
-                <Link href="/admin" aria-label="Admin dashboard" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-slate-100">
+                <Link href="/admin" aria-label="Admin dashboard" className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-slate-100 sm:h-11 sm:w-11">
                   <Shield size={20} />
                 </Link>
               )}
-              <Link href="/saved" aria-label="Saved listings" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-slate-100">
+              <Link href="/saved" aria-label="Saved listings" className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-slate-100 sm:h-11 sm:w-11">
                 <Heart size={20} />
               </Link>
-              <Link href="/messages" aria-label="Messages" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-slate-100">
+              <Link href="/messages" aria-label="Messages" className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-slate-100 sm:h-11 sm:w-11">
                 <MessageCircle size={20} />
               </Link>
               <NotificationBell userId={user.id} initialCount={unread} />
@@ -88,6 +73,7 @@ export default async function Header() {
         </div>
       </div>
 
+      <NavRow />
     </header>
   )
 }

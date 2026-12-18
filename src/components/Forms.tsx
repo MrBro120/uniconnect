@@ -58,7 +58,7 @@ export function GigForm({ userId, universityId }: Common) {
       .select('id')
       .single()
     if (error || !data) {
-      setError('Could not save. The title needs at least 3 characters.')
+      setError(`Could not save: ${error?.message ?? 'unknown error'}`)
       setBusy(false)
       return
     }
@@ -106,7 +106,7 @@ export function ServiceForm({ userId, universityId }: Common) {
       .select('id')
       .single()
     if (error || !data) {
-      setError('Could not save. The title needs at least 3 characters.')
+      setError(`Could not save: ${error?.message ?? 'unknown error'}`)
       setBusy(false)
       setStatus('')
       return
@@ -165,7 +165,7 @@ export function JobForm({ userId }: { userId: string }) {
       .select('id')
       .single()
     if (error || !data) {
-      setError('Could not save. The title needs at least 3 characters.')
+      setError(`Could not save: ${error?.message ?? 'unknown error'}`)
       setBusy(false)
       return
     }
@@ -211,7 +211,7 @@ export function LostFoundForm({ userId, universityId }: Common) {
       .select('id')
       .single()
     if (error || !data) {
-      setError('Could not save. The title needs at least 3 characters.')
+      setError(`Could not save: ${error?.message ?? 'unknown error'}`)
       setBusy(false)
       setStatus('')
       return
@@ -270,7 +270,7 @@ export function EventForm({ userId, universityId }: Common) {
       .select('id')
       .single()
     if (error || !data) {
-      setError('Could not save the event. Check the date and title.')
+      setError(`Could not save the event: ${error?.message ?? 'unknown error'}`)
       setBusy(false)
       setStatus('')
       return
@@ -321,7 +321,7 @@ export function NewPostForm({ userId, universityId }: Common) {
       .select('id')
       .single()
     if (error || !data) {
-      setError('Could not post. Write something first.')
+      setError(`Could not post: ${error?.message ?? 'unknown error'}`)
       setBusy(false)
       return
     }
