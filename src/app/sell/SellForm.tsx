@@ -48,7 +48,7 @@ export default function SellForm({ userId, universityId }: { userId: string; uni
       .single()
 
     if (insertError || !product) {
-      setError('Could not save the listing. Check the title (3+ characters) and try again.')
+      setError(`Could not save the listing: ${insertError?.message ?? 'unknown error'}`)
       setBusy(false)
       setStatus('')
       return
