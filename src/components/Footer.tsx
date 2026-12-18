@@ -16,8 +16,8 @@ export default function Footer() {
           <h3 className="font-semibold text-white">Quick links</h3>
           <ul className="mt-3 space-y-2 text-sm">
             <li><Link href="/" className="hover:text-gold-400">Home</Link></li>
-            <li><Link href="/marketplace" className="hover:text-gold-400">Marketplace</Link></li>
-            <li><Link href="/community" className="hover:text-gold-400">Community</Link></li>
+            <li><Link href="/gigs" className="hover:text-gold-400">Gigs &amp; Jobs</Link></li>
+            <li><Link href="/services" className="hover:text-gold-400">Services</Link></li>
           </ul>
         </div>
         <div>

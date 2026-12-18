@@ -5,12 +5,8 @@ import NotificationBell from './NotificationBell'
 
 const NAV = [
   { href: '/', label: 'Home', icon: Home },
-  { href: '/marketplace', label: 'Marketplace', icon: ShoppingBag },
-  { href: '/gigs', label: 'Gigs', icon: Zap },
+  { href: '/gigs', label: 'Gigs & Jobs', icon: Zap },
   { href: '/services', label: 'Services', icon: Wrench },
-  { href: '/jobs', label: 'Jobs', icon: Briefcase },
-  { href: '/community', label: 'Community', icon: Users },
-  { href: '/events', label: 'Events', icon: Calendar },
   { href: '/lost-found', label: 'Lost & Found', icon: Search },
 ]
 
@@ -44,7 +40,7 @@ export default async function Header() {
           </span>
           <span className="leading-tight">
             <span className="block text-xl font-extrabold tracking-tight text-brand-900">UniConnect</span>
-            <span className="block text-[11px] font-medium text-slate-500">Connect • Trade • Grow</span>
+            <span className="hidden text-[11px] font-medium text-slate-500 sm:block">Connect • Trade • Grow</span>
           </span>
         </Link>
 
@@ -81,10 +77,10 @@ export default async function Header() {
             </>
           ) : (
             <>
-              <Link href="/login" className="rounded-full px-4 py-2.5 text-sm font-semibold hover:bg-slate-100">
+              <Link href="/login" className="whitespace-nowrap rounded-full px-3 py-2.5 text-sm font-semibold hover:bg-slate-100">
                 Log in
               </Link>
-              <Link href="/signup" className="rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
+              <Link href="/signup" className="whitespace-nowrap rounded-full bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
                 Sign up
               </Link>
             </>
@@ -92,13 +88,6 @@ export default async function Header() {
         </div>
       </div>
 
-      <nav className="no-scrollbar flex gap-1 overflow-x-auto border-t border-slate-100 px-3 py-2 xl:hidden" aria-label="Main mobile">
-        {NAV.map(({ href, label }) => (
-          <Link key={href} href={href} className="whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium text-slate-700 hover:bg-brand-50">
-            {label}
-          </Link>
-        ))}
-      </nav>
     </header>
   )
 }
