@@ -6,7 +6,6 @@ import { createClient } from '@/lib/supabase/server'
 import { PRODUCT_LIST_SELECT, type ProductListItem } from '@/lib/types'
 import { timeAgo } from '@/lib/format'
 import ProductCard from '@/components/ProductCard'
-import CategoryMenu from '@/components/CategoryMenu'
 import Reveal from '@/components/Reveal'
 
 export default async function HomePage() {
@@ -43,10 +42,6 @@ export default async function HomePage() {
 
         </div>
       </section>
-
-      <div className="mx-auto max-w-7xl px-4 pt-3">
-        <CategoryMenu />
-      </div>
 
       <div className="mx-auto mt-3 grid max-w-7xl gap-4 px-4 lg:grid-cols-3">
         {/* FEATURED PRODUCTS */}
