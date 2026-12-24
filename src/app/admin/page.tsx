@@ -3,6 +3,9 @@ import { redirect } from 'next/navigation'
 import { requireUser } from '@/lib/auth'
 import { timeAgo } from '@/lib/format'
 import { AnnouncementForm, ReportActions, UniversityForm, VerifyToggle } from '@/components/AdminParts'
+import { ClearPenaltyButton, PenaltySettings } from '@/components/OrderActions'
+import StatusBadge from '@/components/StatusBadge'
+import { formatPrice } from '@/lib/format'
 import FlashSaleAdmin, { type FlashCampaign, type FlashProduct } from '@/components/FlashSaleAdmin'
 
 const LINK_FOR: Record<string, string> = { product: '/marketplace', service: '/services', gig: '/gigs', job: '/jobs', post: '/community', user: '/u' }
@@ -31,6 +34,18 @@ export default async function AdminPage() {
         supabase.from('products').select('id,title,price,currency').eq('status', 'active').order('created_at', { ascending: false }).limit(200),
       ])
     : [null, null]
+
+  const [ordersRes, statsRes, settingsRes, violationsRes] = isAdmin
+    ? await Promise.all([
+        supabase.from('orders').select('id,reference,status,total,currency,created_at').order('created_at', { ascending: false }).limit(20),
+        supabase.from('seller_stats').select('seller_id,stock_rejections,warnings,restricted_until,seller:profiles(full_name)').gt('stock_rejections', 0).order('stock_rejections', { ascending: false }).limit(30),
+        supabase.from('platform_settings').select('key,value,description').order('key'),
+        supabase.from('contact_violations').select('id,user_id,created_at,user:profiles(full_name)').order('created_at', { ascending: false }).limit(20),
+      ])
+    : [null, null, null, null]
+  const orderRows = (ordersRes?.data ?? []) as unknown as { id: string; reference: string; status: string; total: number; currency: string; created_at: string }[]
+  const statRows = (statsRes?.data ?? []) as unknown as { seller_id: string; stock_rejections: number; warnings: number; restricted_until: string | null; seller: { full_name: string | null } | null }[]
+  const violationRows = (violationsRes?.data ?? []) as unknown as { id: string; user_id: string; created_at: string; user: { full_name: string | null } | null }[]
 
   const reports = (reportRows.data ?? []) as unknown as { id: string; target_type: string; target_id: string; reason: string; details: string | null; created_at: string; reporter: { full_name: string | null } | null }[]
 
@@ -79,6 +94,57 @@ export default async function AdminPage() {
           campaigns={(flashRes?.data ?? []) as unknown as FlashCampaign[]}
           tableMissing={!!flashRes?.error}
         />
+      )}
+
+      {isAdmin && (
+        <>
+          <section className="mt-8">
+            <h2 className="text-xl font-extrabold">Orders</h2>
+            {ordersRes?.error ? (
+              <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Orders are not set up yet. Run supabase/phase1_orders.sql in the Supabase SQL Editor.</p>
+            ) : orderRows.length ? (
+              <ul className="mt-3 space-y-2">
+                {orderRows.map((o) => (
+                  <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3">
+                    <Link href={`/orders/${o.id}`} className="font-semibold hover:text-brand-600">{o.reference} <span className="text-sm font-normal text-slate-500">• {formatPrice(o.total, o.currency)} • {timeAgo(o.created_at)}</span></Link>
+                    <StatusBadge status={o.status} />
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="mt-3 text-slate-500">No orders yet.</p>}
+          </section>
+
+          {!ordersRes?.error && (
+            <>
+              <section className="mt-8">
+                <h2 className="text-xl font-extrabold">Stock violations and seller penalties</h2>
+                {statRows.length ? (
+                  <ul className="mt-3 space-y-2">
+                    {statRows.map((s) => (
+                      <li key={s.seller_id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3 text-sm">
+                        <span><Link href={`/u/${s.seller_id}`} className="font-semibold hover:text-brand-600">{s.seller?.full_name || 'Seller'}</Link> • {s.stock_rejections} out-of-stock rejection(s) • {s.warnings} warning(s){s.restricted_until && new Date(s.restricted_until) > new Date() ? ' • restricted' : ''}</span>
+                        <ClearPenaltyButton sellerId={s.seller_id} />
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="mt-3 text-slate-500">No stock violations recorded.</p>}
+                <h3 className="mt-6 font-bold">Penalty rules</h3>
+                <div className="mt-2 rounded-2xl bg-white p-4"><PenaltySettings settings={(settingsRes?.data ?? []) as { key: string; value: number; description: string | null }[]} /></div>
+              </section>
+
+              <section className="mt-8">
+                <h2 className="text-xl font-extrabold">Contact-sharing attempts blocked</h2>
+                {violationRows.length ? (
+                  <ul className="mt-3 space-y-2">
+                    {violationRows.map((v) => (
+                      <li key={v.id} className="rounded-xl bg-white p-3 text-sm"><Link href={`/u/${v.user_id}`} className="font-semibold hover:text-brand-600">{v.user?.full_name || 'User'}</Link> <span className="text-slate-500">• {timeAgo(v.created_at)}</span></li>
+                    ))}
+                  </ul>
+                ) : <p className="mt-3 text-slate-500">None recorded.</p>}
+              </section>
+            </>
+          )}
+        </>
       )}
 
       <div className="mt-8 grid gap-6 md:grid-cols-2">

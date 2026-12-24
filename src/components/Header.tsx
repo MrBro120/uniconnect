@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { GraduationCap, Search, Tag } from 'lucide-react'
+import { GraduationCap, Search, ShoppingCart, Tag } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import NotificationBell from './NotificationBell'
 import AvatarMenu from './AvatarMenu'
@@ -26,14 +26,17 @@ export default async function Header() {
   let name = ''
   let role = 'student'
   let unread = 0
+  let cartCount = 0
   if (user) {
-    const [{ data: profile }, { count }] = await Promise.all([
+    const [{ data: profile }, { count }, { count: cc }] = await Promise.all([
       supabase.from('profiles').select('full_name,role').eq('id', user.id).maybeSingle(),
       supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', user.id).eq('is_read', false),
+      supabase.from('cart_items').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
     ])
     name = profile?.full_name || user.email || ''
     role = profile?.role || 'student'
     unread = count ?? 0
+    cartCount = cc ?? 0
   }
   const initial = (name || '?').charAt(0).toUpperCase()
   const isStaff = role === 'admin' || role === 'moderator'
@@ -59,6 +62,10 @@ export default async function Header() {
             <div className="ml-auto flex items-center gap-1 md:ml-0">
               {user ? (
                 <>
+                  <Link href="/cart" aria-label={`Cart${cartCount ? `, ${cartCount} items` : ''}`} className="relative flex h-11 w-11 items-center justify-center rounded-full hover:bg-slate-100">
+                    <ShoppingCart size={22} />
+                    {cartCount > 0 && <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-gold-500 px-1 text-[11px] font-bold text-brand-900">{cartCount}</span>}
+                  </Link>
                   <NotificationBell userId={user.id} initialCount={unread} />
                   <AvatarMenu initial={initial} name={name} isStaff={isStaff} />
                 </>

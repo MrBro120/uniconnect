@@ -1,0 +1,46 @@
+import Link from 'next/link'
+import { requireUser } from '@/lib/auth'
+import { formatPrice, timeAgo } from '@/lib/format'
+import { METHOD_LABEL, ORDER_SELECT, type OrderRow } from '@/lib/orders'
+import StatusBadge from '@/components/StatusBadge'
+import { SellerOrderActions } from '@/components/OrderActions'
+
+export const metadata = { title: 'Seller orders' }
+
+export default async function SellerOrdersPage() {
+  const { supabase, user } = await requireUser('/seller/orders')
+  const [{ data }, { data: stats }] = await Promise.all([
+    supabase.from('orders').select(ORDER_SELECT).eq('seller_id', user.id).order('created_at', { ascending: false }).limit(60),
+    supabase.from('seller_stats').select('stock_rejections,warnings,restricted_until').eq('seller_id', user.id).maybeSingle(),
+  ])
+  const orders = (data ?? []) as unknown as OrderRow[]
+  const active = orders.filter((o) => !['completed', 'cancelled', 'rejected'].includes(o.status))
+  const done = orders.filter((o) => ['completed', 'cancelled', 'rejected'].includes(o.status))
+  const restricted = stats?.restricted_until && new Date(stats.restricted_until) > new Date()
+
+  const card = (o: OrderRow, withActions: boolean) => (
+    <li key={o.id} className="rounded-2xl border border-slate-200 bg-white p-4">
+      <div className="flex items-center justify-between gap-2">
+        <Link href={`/orders/${o.id}`} className="font-bold hover:text-brand-600">{o.reference}</Link>
+        <StatusBadge status={o.status} />
+      </div>
+      <ul className="mt-2 text-sm text-slate-700">{o.order_items.map((i) => <li key={i.id}>{i.quantity} × {i.title}</li>)}</ul>
+      <p className="mt-1 text-sm text-slate-500">{formatPrice(o.total, o.currency)} · {METHOD_LABEL[o.delivery_method]} · {timeAgo(o.created_at)}</p>
+      {withActions && o.status !== 'pending_acceptance' && o.status !== 'rejected' && (
+        <p className="mt-1 text-sm text-slate-600">To: {o.delivery_location}{['accepted', 'preparing', 'ready_for_pickup', 'out_for_delivery'].includes(o.status) ? ` · Phone: ${o.contact_phone}` : ''}</p>
+      )}
+      {withActions && <div className="mt-3"><SellerOrderActions id={o.id} status={o.status} method={o.delivery_method} /></div>}
+    </li>
+  )
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-8">
+      <h1 className="text-3xl font-extrabold">Seller orders</h1>
+      {restricted && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">New orders are paused on your account until {new Date(stats!.restricted_until!).toLocaleDateString()} because of repeated out-of-stock rejections. Contact an admin if this is a mistake.</p>}
+      {!restricted && !!stats?.warnings && <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">You have {stats.warnings} warning(s) for out-of-stock rejections. Keep your stock accurate to avoid restrictions.</p>}
+      <h2 className="mt-6 text-lg font-extrabold">Active ({active.length})</h2>
+      {active.length ? <ul className="mt-2 space-y-3">{active.map((o) => card(o, true))}</ul> : <p className="mt-2 text-slate-500">No active orders. When a buyer orders your item it appears here.</p>}
+      {done.length > 0 && (<><h2 className="mt-8 text-lg font-extrabold">Completed, rejected and cancelled</h2><ul className="mt-2 space-y-3">{done.map((o) => card(o, false))}</ul></>)}
+    </div>
+  )
+}

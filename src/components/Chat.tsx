@@ -46,10 +46,14 @@ export default function Chat({ conversationId, me, initial }: { conversationId: 
     if (!body) return
     setError('')
     setText('')
-    const supabase = createClient()
-    const { error } = await supabase.from('messages').insert({ conversation_id: conversationId, sender_id: me, body })
-    if (error) {
-      setError('Message not sent. Please try again.')
+    const res = await fetch('/api/messages/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ conversationId, body }),
+    })
+    if (!res.ok) {
+      const j = await res.json().catch(() => ({}))
+      setError(j.error || 'Message not sent. Please try again.')
       setText(body)
     }
   }

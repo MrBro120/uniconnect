@@ -8,6 +8,7 @@ import { mediaUrl } from '@/lib/media'
 import { CONDITIONS } from '@/lib/constants'
 import { DeleteListingButton, MarkSoldButton, MessageSellerButton } from '@/components/ListingActions'
 import { ReportButton, SaveButton } from '@/components/SaveReport'
+import { AddToCart } from '@/components/OrderActions'
 
 interface Detail {
   id: string
@@ -19,6 +20,7 @@ interface Detail {
   category: string
   condition: string | null
   status: string
+  stock_quantity: number
   created_at: string
   seller: { full_name: string | null; is_verified: boolean } | null
   product_images: { position: number; asset: { object_key: string } | null }[]
@@ -32,7 +34,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const [{ data }, { data: auth }] = await Promise.all([
     supabase
       .from('products')
-      .select('id,seller_id,title,description,price,currency,category,condition,status,created_at,seller:profiles(full_name,is_verified),product_images(position,asset:storage_assets(object_key))')
+      .select('id,seller_id,title,description,price,currency,category,condition,status,stock_quantity,created_at,seller:profiles(full_name,is_verified),product_images(position,asset:storage_assets(object_key))')
       .eq('id', id)
       .maybeSingle(),
     supabase.auth.getUser(),
@@ -66,6 +68,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         <Link href="/marketplace" className="text-sm font-semibold text-brand-600">← Back to marketplace</Link>
         <h1 className="mt-2 text-3xl font-extrabold">{p.title}</h1>
         <p className="mt-2 text-3xl font-extrabold text-brand-600">{formatPrice(p.price, p.currency)}</p>
+        {p.status === 'active' && p.stock_quantity > 0 && <p className="mt-1 text-sm font-semibold text-green-700">{p.stock_quantity} in stock</p>}
         {p.status === 'sold' && <p className="mt-2 inline-block rounded-md bg-slate-900 px-2 py-1 text-sm font-bold text-white">Sold</p>}
         <p className="mt-3 text-sm text-slate-500">{p.category}{condition ? ` • ${condition}` : ''} • {timeAgo(p.created_at)}</p>
 
@@ -83,9 +86,14 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               <DeleteListingButton id={p.id} redirectTo="/dashboard" />
             </div>
           ) : me ? (
-            p.status === 'active' && <MessageSellerButton sellerId={p.seller_id} productId={p.id} />
+            p.status === 'active' && (
+              <>
+                <AddToCart productId={p.id} stock={p.stock_quantity} loggedIn />
+                <MessageSellerButton sellerId={p.seller_id} productId={p.id} label="Message seller" />
+              </>
+            )
           ) : (
-            <Link href={`/login?next=/marketplace/${p.id}`} className="block w-full rounded-xl bg-brand-600 px-6 py-3.5 text-center font-bold text-white hover:bg-brand-700">Log in to message the seller</Link>
+            <Link href={`/login?next=/marketplace/${p.id}`} className="block w-full rounded-xl bg-brand-600 px-6 py-3.5 text-center font-bold text-white hover:bg-brand-700">Log in to buy or message the seller</Link>
           )}
           <div className="flex flex-wrap gap-2">
             <SaveButton targetType="product" targetId={p.id} initialSaved={saved} loggedIn={!!me} />

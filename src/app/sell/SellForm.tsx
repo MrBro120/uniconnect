@@ -14,6 +14,7 @@ export default function SellForm({ userId, universityId }: { userId: string; uni
   const [category, setCategory] = useState<string>(CATEGORIES[0])
   const [condition, setCondition] = useState('good')
   const [price, setPrice] = useState('')
+  const [stock, setStock] = useState('1')
   const [description, setDescription] = useState('')
   const [images, setImages] = useState<PreparedImage[]>([])
   const [error, setError] = useState('')
@@ -26,6 +27,11 @@ export default function SellForm({ userId, universityId }: { userId: string; uni
     const priceNum = Number(price)
     if (!Number.isFinite(priceNum) || priceNum < 0) {
       setError('Enter a valid price.')
+      return
+    }
+    const stockNum = Number(stock)
+    if (!Number.isInteger(stockNum) || stockNum < 1 || stockNum > 999) {
+      setError('Enter how many you have in stock (1 or more).')
       return
     }
     setBusy(true)
@@ -43,6 +49,7 @@ export default function SellForm({ userId, universityId }: { userId: string; uni
         currency: DEFAULT_CURRENCY,
         category,
         condition,
+        stock_quantity: stockNum,
       })
       .select('id')
       .single()
@@ -98,6 +105,10 @@ export default function SellForm({ userId, universityId }: { userId: string; uni
       <div>
         <label htmlFor="price" className="mb-1 block text-sm font-semibold">Price ({DEFAULT_CURRENCY})</label>
         <input id="price" required inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} className={input} />
+      </div>
+      <div>
+        <label htmlFor="stock" className="mb-1 block text-sm font-semibold">Quantity in stock</label>
+        <input id="stock" required inputMode="numeric" value={stock} onChange={(e) => setStock(e.target.value)} className={input} />
       </div>
       <div>
         <label htmlFor="description" className="mb-1 block text-sm font-semibold">Description</label>
