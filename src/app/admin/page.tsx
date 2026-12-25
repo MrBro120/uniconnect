@@ -98,7 +98,10 @@ export default async function AdminPage() {
 
       {isAdmin && (
         <>
-          <Link href="/admin/riders" className="mt-6 inline-block rounded-xl bg-brand-600 px-5 py-3 font-bold text-white">Riders and deliveries</Link>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href="/admin/riders" className="rounded-xl bg-brand-600 px-5 py-3 font-bold text-white">Riders and deliveries</Link>
+            <Link href="/admin/payments" className="rounded-xl bg-brand-600 px-5 py-3 font-bold text-white">Payments and settlements</Link>
+          </div>
           <section className="mt-8">
             <h2 className="text-xl font-extrabold">Orders</h2>
             {ordersRes?.error ? (

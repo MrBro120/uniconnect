@@ -6,6 +6,7 @@ import { METHOD_LABEL, ORDER_SELECT, STATUS_LABEL, type OrderRow } from '@/lib/o
 import StatusBadge from '@/components/StatusBadge'
 import { BuyerOrderActions } from '@/components/OrderActions'
 import { RateRider } from '@/components/RiderParts'
+import { PayButton } from '@/components/PaymentParts'
 import { viewLink } from '@/lib/maps'
 import { timeAgo as ago } from '@/lib/format'
 
@@ -47,7 +48,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       {o.delivery_method === 'uniconnect' && (
         <div className="mt-4 rounded-2xl bg-white p-4 text-sm">
           <p className="font-bold">UniConnect rider delivery (fee {formatPrice(o.delivery_fee, o.currency)})</p>
-          {o.payment_status !== 'verified' && !info && <p className="mt-1 text-slate-600">A rider is sent after the seller accepts and your payment is verified. Online payment is not live yet.</p>}
+          {o.payment_status !== 'verified' && !info && <p className="mt-1 text-slate-600">A rider is sent after the seller accepts and your payment is verified.</p>}
+          {isBuyer && o.payment_status === 'unpaid' && ['accepted', 'preparing', 'ready_for_pickup'].includes(o.status) && <PayButton orderId={o.id} amountLabel={formatPrice(o.total, o.currency)} />}
+          {o.payment_status === 'verified' && <p className="mt-1 font-semibold text-green-700">Payment verified</p>}
           {info && (
             <>
               <p className="mt-1">Rider {info.rider_name} · Rider ID <span className="font-bold tracking-widest">{info.rider_code}</span></p>

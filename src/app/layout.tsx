@@ -3,6 +3,8 @@ import { Inter } from 'next/font/google'
 import './globals.css'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
+import CallProvider from '@/components/CallProvider'
+import { createClient } from '@/lib/supabase/server'
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 
@@ -12,13 +14,20 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'),
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  const page = (
+    <>
+      <Header />
+      <main className="min-h-[70vh]">{children}</main>
+      <Footer />
+    </>
+  )
   return (
     <html lang="en">
       <body className={`${inter.variable} font-sans antialiased`}>
-        <Header />
-        <main className="min-h-[70vh]">{children}</main>
-        <Footer />
+        {user ? <CallProvider me={user.id}>{page}</CallProvider> : page}
       </body>
     </html>
   )
