@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import NotificationBell from './NotificationBell'
 import AvatarMenu from './AvatarMenu'
 import NavRow from './NavRow'
+import { getViewer } from '@/lib/supabase/viewer'
 
 function SearchBox({ className = '' }: { className?: string }) {
   return (
@@ -19,9 +20,7 @@ const sellBtn = 'inline-flex min-h-[44px] shrink-0 items-center justify-center g
 
 export default async function Header() {
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getViewer(supabase)
 
   let name = ''
   let role = 'student'

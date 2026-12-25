@@ -1,5 +1,6 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { getViewer } from './viewer'
 
 // Pages that need a logged-in user.
 const PROTECTED = [
@@ -27,9 +28,7 @@ export async function updateSession(request: NextRequest) {
     }
   )
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getViewer(supabase)
 
   const path = request.nextUrl.pathname
   if (!user && PROTECTED.some((p) => path === p || path.startsWith(p + '/'))) {
