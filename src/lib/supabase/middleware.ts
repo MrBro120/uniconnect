@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 
 // Pages that need a logged-in user.
 const PROTECTED = [
-  '/sell', '/cart', '/checkout', '/orders', '/seller', '/rider', '/dashboard', '/messages', '/notifications', '/saved', '/settings', '/admin',
+  '/sell', '/cart', '/checkout', '/orders', '/seller', '/rider', '/calls', '/dashboard', '/messages', '/notifications', '/saved', '/settings', '/admin',
   '/gigs/new', '/services/new', '/jobs/new', '/lost-found/new', '/events/new',
 ]
 
