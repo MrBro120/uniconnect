@@ -15,9 +15,12 @@ interface Props {
   heart?: { saved: boolean; loggedIn: boolean }
   /** Only for a REAL, live flash sale. */
   flash?: { salePrice: number; endsAt: string }
+  /** Top Selling: position (1, 2, 3…) and how many were sold recently. */
+  rank?: number
+  sold?: number
 }
 
-export default function ProductCard({ product, campus, heart, flash }: Props) {
+export default function ProductCard({ product, campus, heart, flash, rank, sold }: Props) {
   const src = mediaUrl(firstImageKey(product))
   const original = Number(product.price)
   const pct = flash ? discountPercent(original, flash.salePrice) : 0
@@ -40,6 +43,7 @@ export default function ProductCard({ product, campus, heart, flash }: Props) {
             </div>
           )}
           {pct > 0 && <span className="absolute left-2 top-2 rounded-md bg-red-600 px-1.5 py-0.5 text-xs font-extrabold text-white">-{pct}%</span>}
+          {rank ? <span className={`absolute left-2 top-2 flex h-7 min-w-[28px] items-center justify-center rounded-full px-2 text-xs font-extrabold shadow ${rank === 1 ? 'bg-gradient-to-br from-yellow-300 to-orange-500 text-brand-900' : rank <= 3 ? 'bg-gradient-to-br from-slate-100 to-slate-300 text-brand-900' : 'bg-brand-900 text-white'}`}>#{rank}</span> : null}
           {product.status === 'sold' && <span className="absolute left-2 top-2 rounded-md bg-slate-900 px-2 py-1 text-xs font-bold text-white">Sold</span>}
         </div>
         <div className="flex flex-1 flex-col gap-1 p-2.5">
@@ -64,6 +68,7 @@ export default function ProductCard({ product, campus, heart, flash }: Props) {
             </div>
           ) : (
             <p className="mt-auto flex items-center gap-1 pt-1 text-[11px] text-slate-500">
+              {sold ? <span className="mr-1 shrink-0 rounded-full bg-orange-100 px-1.5 py-0.5 font-bold text-orange-700">{sold} sold</span> : null}
               {product.seller?.is_verified && <BadgeCheck size={13} className="shrink-0 text-brand-600" />}
               <span className="truncate">{product.seller?.full_name || 'Student seller'} • {timeAgo(product.created_at)}</span>
             </p>

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowRight, BookOpen, Armchair, BedDouble, Dumbbell, Laptop, Megaphone, MoreHorizontal, ShieldCheck, Shirt, UtensilsCrossed, Zap, type LucideIcon } from 'lucide-react'
+import { ArrowRight, BookOpen, Flame, Armchair, BedDouble, Dumbbell, Laptop, Megaphone, MoreHorizontal, ShieldCheck, Shirt, UtensilsCrossed, Zap, type LucideIcon } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { FLASH_SELECT, PRODUCT_LIST_SELECT, discountPercent, type FlashItem, type ProductListItem } from '@/lib/types'
 import { CATEGORIES, JOB_TYPES } from '@/lib/constants'
@@ -7,6 +7,7 @@ import { formatPrice } from '@/lib/format'
 import ProductCard from '@/components/ProductCard'
 import Countdown from '@/components/Countdown'
 import HeroCarousel from '@/components/HeroCarousel'
+import AutoScrollRow from '@/components/AutoScrollRow'
 import Reveal from '@/components/Reveal'
 import { EmptyState, LostCard, OpportunityCard, SectionHeader, ServiceCard, type LostRow, type OpportunityRow, type ServiceRow } from '@/components/HomeParts'
 
@@ -33,8 +34,9 @@ export default async function HomePage() {
   const profile = user ? (await supabase.from('profiles').select('university_id').eq('id', user.id).maybeSingle()).data : null
   const universityId = (profile?.university_id as string | null | undefined) ?? null
 
-  const [flashRes, recentRes, campusRes, gigsRes, jobsRes, servicesRes, lostRes, annRes, unisRes, savedRes] = await Promise.all([
+  const [flashRes, topRes, recentRes, campusRes, gigsRes, jobsRes, servicesRes, lostRes, annRes, unisRes, savedRes] = await Promise.all([
     supabase.from('flash_sales').select(FLASH_SELECT).eq('is_active', true).lte('starts_at', nowIso).gt('ends_at', nowIso).order('ends_at').limit(12),
+    supabase.rpc('top_selling', { p_limit: 12, p_days: 30 }),
     supabase.from('products').select(PRODUCT_LIST_SELECT).eq('status', 'active').order('created_at', { ascending: false }).limit(8),
     universityId
       ? supabase.from('products').select(PRODUCT_LIST_SELECT).eq('status', 'active').eq('university_id', universityId).order('created_at', { ascending: false }).limit(12)
@@ -61,6 +63,15 @@ export default async function HomePage() {
     (f) => f.product && f.product.status === 'active' && discountPercent(Number(f.product.price), Number(f.sale_price)) > 0
   )
   const soonest = flash.length ? flash.reduce((a, b) => (new Date(a.ends_at) < new Date(b.ends_at) ? a : b)).ends_at : null
+
+  // Top selling: admin pins first, then the biggest sellers of the last 30 days.
+  const topRows = (topRes.data ?? []) as { product_id: string; units: number | string; pinned: boolean }[]
+  let topItems: { product: ProductListItem; units: number }[] = []
+  if (topRows.length) {
+    const { data: topProducts } = await supabase.from('products').select(PRODUCT_LIST_SELECT).in('id', topRows.map((r) => r.product_id))
+    const byId = new Map(((topProducts ?? []) as unknown as ProductListItem[]).map((p) => [p.id, p]))
+    topItems = topRows.flatMap((r) => { const p = byId.get(r.product_id); return p ? [{ product: p, units: Number(r.units) }] : [] })
+  }
 
   const recent = (recentRes.data ?? []) as unknown as ProductListItem[]
   const shownIds = new Set(recent.map((p) => p.id))
@@ -115,7 +126,7 @@ export default async function HomePage() {
       <div className="mx-auto max-w-7xl space-y-6 px-3 pt-3 sm:space-y-8 sm:px-4 sm:pt-4">
         <HeroCarousel />
 
-        {/* FLASH SALES (real campaigns set by an admin) */}
+        {/* FLASH SALES (real campaigns set by approved sellers) */}
         <section id="flash-sales">
           {flash.length && soonest ? (
             <div className="overflow-hidden rounded-2xl border border-gold-500">
@@ -123,13 +134,13 @@ export default async function HomePage() {
                 <h2 className="flex items-center gap-1.5 text-lg font-extrabold sm:text-xl"><Zap size={20} className="fill-brand-900" />Flash Sales</h2>
                 <span className="flex items-center gap-2 text-xs font-semibold">Ends in <Countdown endsAt={soonest} variant="clock" /></span>
               </div>
-              <div className="no-scrollbar flex snap-x gap-2.5 overflow-x-auto bg-white p-2.5 sm:gap-3 sm:p-3">
+              <AutoScrollRow className="bg-white p-2.5 sm:p-3" speed={36}>
                 {flash.map((f) => (
-                  <div key={f.id} className="w-[150px] shrink-0 grow snap-start sm:w-[190px]">
+                  <div key={f.id} className="w-[150px] shrink-0 sm:w-[190px]">
                     <ProductCard product={f.product!} campus={campusOf(f.product!)} heart={heart(f.product!)} flash={{ salePrice: Number(f.sale_price), endsAt: f.ends_at }} />
                   </div>
                 ))}
-              </div>
+              </AutoScrollRow>
             </div>
           ) : (
             <div className="flex items-center gap-3 rounded-2xl border border-gold-500/40 bg-amber-50 p-4">
@@ -176,6 +187,31 @@ export default async function HomePage() {
                   </Link>
                 )
               })}
+            </div>
+          </section>
+        </Reveal>
+
+        {/* TOP SELLING */}
+        <Reveal>
+          <section id="top-selling">
+            <div className="overflow-hidden rounded-2xl bg-gradient-to-br from-orange-500 via-rose-500 to-fuchsia-600 p-0.5">
+              <div className="rounded-[14px] bg-gradient-to-br from-orange-50 via-white to-rose-50">
+                <div className="flex items-center justify-between gap-2 px-3 pt-3 sm:px-4">
+                  <h2 className="flex items-center gap-2 text-lg font-extrabold text-rose-700 sm:text-xl"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-orange-500 to-rose-600 text-white"><Flame size={18} /></span>Top Selling</h2>
+                  <span className="rounded-full bg-rose-100 px-2.5 py-1 text-[11px] font-bold text-rose-700">Most bought this month</span>
+                </div>
+                {topItems.length ? (
+                  <AutoScrollRow className="p-2.5 sm:p-3" speed={30}>
+                    {topItems.map((t, i) => (
+                      <div key={t.product.id} className="w-[150px] shrink-0 sm:w-[190px]">
+                        <ProductCard product={t.product} campus={campusOf(t.product)} heart={heart(t.product)} rank={i + 1} sold={t.units} />
+                      </div>
+                    ))}
+                  </AutoScrollRow>
+                ) : (
+                  <p className="p-4 text-sm text-slate-600">Best sellers appear here automatically as orders are completed on UniConnect.</p>
+                )}
+              </div>
             </div>
           </section>
         </Reveal>

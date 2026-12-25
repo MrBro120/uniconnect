@@ -6,7 +6,7 @@ import { AnnouncementForm, ReportActions, UniversityForm, VerifyToggle } from '@
 import { ClearPenaltyButton, PenaltySettings } from '@/components/OrderActions'
 import StatusBadge from '@/components/StatusBadge'
 import { formatPrice } from '@/lib/format'
-import FlashSaleAdmin, { type FlashCampaign, type FlashProduct } from '@/components/FlashSaleAdmin'
+import FlashSaleAdmin, { TopSellingAdmin, type FlashCampaign, type FlashSellerRow, type TopPin, type TopProduct } from '@/components/FlashSaleAdmin'
 
 const LINK_FOR: Record<string, string> = { product: '/marketplace', service: '/services', gig: '/gigs', job: '/jobs', post: '/community', user: '/u' }
 
@@ -28,12 +28,20 @@ export default async function AdminPage() {
   ])
 
   const isAdmin = profile.role === 'admin'
-  const [flashRes, flashProducts] = isAdmin
+  const [flashRes, flashProducts, sellersRes, pinsRes] = isAdmin
     ? await Promise.all([
         supabase.from('flash_sales').select('id,sale_price,starts_at,ends_at,is_active,product:products(title,price,currency)').order('created_at', { ascending: false }).limit(30),
         supabase.from('products').select('id,title,price,currency').eq('status', 'active').order('created_at', { ascending: false }).limit(200),
+        supabase.from('flash_sellers').select('seller_id,status').in('status', ['pending', 'approved']).order('requested_at', { ascending: false }).limit(100),
+        supabase.from('top_selling_pins').select('product_id,position,product:products(title)').order('position'),
       ])
-    : [null, null]
+    : [null, null, null, null]
+  // flash_sellers points at auth.users, so names and phones are fetched separately
+  const sellerIds = ((sellersRes?.data ?? []) as { seller_id: string }[]).map((r) => r.seller_id)
+  const sellerProfiles = sellerIds.length ? (await supabase.from('profiles').select('id,full_name,phone').in('id', sellerIds)).data ?? [] : []
+  const profileById = new Map((sellerProfiles as { id: string; full_name: string | null; phone: string | null }[]).map((p) => [p.id, p]))
+  const sellerRows: FlashSellerRow[] = ((sellersRes?.data ?? []) as { seller_id: string; status: string }[]).map((r) => ({ id: r.seller_id, full_name: profileById.get(r.seller_id)?.full_name ?? null, phone: profileById.get(r.seller_id)?.phone ?? null, flash_status: r.status }))
+  const pinRows: TopPin[] = ((pinsRes?.data ?? []) as unknown as { product_id: string; position: number; product: { title: string } | null }[]).map((p) => ({ product_id: p.product_id, position: p.position, title: p.product?.title ?? 'Item' }))
 
   const [ordersRes, statsRes, settingsRes, violationsRes] = isAdmin
     ? await Promise.all([
@@ -89,12 +97,14 @@ export default async function AdminPage() {
 
       {isAdmin && (
         <FlashSaleAdmin
-          userId={user.id}
-          products={(flashProducts?.data ?? []) as unknown as FlashProduct[]}
           campaigns={(flashRes?.data ?? []) as unknown as FlashCampaign[]}
+          requests={sellerRows.filter((r) => r.flash_status === 'pending')}
+          approved={sellerRows.filter((r) => r.flash_status === 'approved')}
           tableMissing={!!flashRes?.error}
+          sellersMissing={!!sellersRes?.error}
         />
       )}
+      {isAdmin && <TopSellingAdmin products={(flashProducts?.data ?? []) as unknown as TopProduct[]} pins={pinRows} missing={!!pinsRes?.error} />}
 
       {isAdmin && (
         <>
