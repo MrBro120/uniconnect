@@ -10,6 +10,8 @@ export default async function CheckoutPage() {
   const { data } = await supabase.from('cart_items').select('product_id,quantity,product:products(title,price,currency)').eq('user_id', user.id)
   const rows = (data ?? []) as unknown as { product_id: string; quantity: number; product: { title: string; price: number; currency: string } | null }[]
   if (!rows.length) redirect('/cart')
+  const { data: feeRow } = await supabase.from('platform_settings').select('value').eq('key', 'uniconnect_delivery_fee').maybeSingle()
+  const riderFee = Number(feeRow?.value ?? 5000)
   const total = rows.reduce((s, r) => s + Number(r.product?.price ?? 0) * r.quantity, 0)
   const cur = rows[0].product?.currency ?? 'UGX'
 
@@ -24,7 +26,7 @@ export default async function CheckoutPage() {
       </ul>
       <p className="mt-2 text-xs text-slate-500">Items from different sellers become separate orders. The seller confirms stock before anything is final. Payment is not collected online yet.</p>
       <div className="mt-4">
-        <CheckoutForm items={rows.map((r) => ({ product_id: r.product_id, quantity: r.quantity }))} defaultPhone="" />
+        <CheckoutForm items={rows.map((r) => ({ product_id: r.product_id, quantity: r.quantity }))} defaultPhone="" riderFee={riderFee} />
       </div>
     </div>
   )

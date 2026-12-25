@@ -4,6 +4,7 @@ import { formatPrice, timeAgo } from '@/lib/format'
 import { METHOD_LABEL, ORDER_SELECT, type OrderRow } from '@/lib/orders'
 import StatusBadge from '@/components/StatusBadge'
 import { SellerOrderActions } from '@/components/OrderActions'
+import { SellerPickupForm } from '@/components/RiderParts'
 
 export const metadata = { title: 'Seller orders' }
 
@@ -14,6 +15,11 @@ export default async function SellerOrdersPage() {
     supabase.from('seller_stats').select('stock_rejections,warnings,restricted_until').eq('seller_id', user.id).maybeSingle(),
   ])
   const orders = (data ?? []) as unknown as OrderRow[]
+  const codes = new Map<string, { rider_code: string; rider_name: string; pickup_otp: string | null }>()
+  for (const o of orders.filter((x) => x.delivery_method === 'uniconnect' && x.status === 'rider_assigned')) {
+    const { data: inf } = await supabase.rpc('order_delivery_info', { p_order: o.id })
+    if (inf) codes.set(o.id, inf as { rider_code: string; rider_name: string; pickup_otp: string | null })
+  }
   const active = orders.filter((o) => !['completed', 'cancelled', 'rejected'].includes(o.status))
   const done = orders.filter((o) => ['completed', 'cancelled', 'rejected'].includes(o.status))
   const restricted = stats?.restricted_until && new Date(stats.restricted_until) > new Date()
@@ -29,6 +35,9 @@ export default async function SellerOrdersPage() {
       {withActions && o.status !== 'pending_acceptance' && o.status !== 'rejected' && (
         <p className="mt-1 text-sm text-slate-600">To: {o.delivery_location}{['accepted', 'preparing', 'ready_for_pickup', 'out_for_delivery'].includes(o.status) ? ` · Phone: ${o.contact_phone}` : ''}</p>
       )}
+      {withActions && o.delivery_method === 'uniconnect' && ['accepted', 'preparing', 'ready_for_pickup'].includes(o.status) && <SellerPickupForm orderId={o.id} current={o.pickup_location} />}
+      {withActions && o.delivery_method === 'uniconnect' && o.status === 'ready_for_pickup' && <p className="mt-2 text-sm text-slate-600">{o.payment_status === 'verified' ? 'Waiting for an admin to assign a rider.' : 'A rider is assigned after the buyer\'s payment is verified (online payment is not live yet).'}</p>}
+      {codes.get(o.id) && <p className="mt-3 rounded-xl bg-gold-500/20 p-3 text-sm">Rider {codes.get(o.id)!.rider_name} (ID <b>{codes.get(o.id)!.rider_code}</b>) is coming. After you hand over the item, give the rider this pickup code: <span className="text-xl font-extrabold tracking-widest">{codes.get(o.id)!.pickup_otp}</span></p>}
       {withActions && <div className="mt-3"><SellerOrderActions id={o.id} status={o.status} method={o.delivery_method} /></div>}
     </li>
   )

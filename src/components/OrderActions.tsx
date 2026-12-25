@@ -130,9 +130,11 @@ export function CartView({ lines }: { lines: CartLine[] }) {
 }
 
 // ---------- Checkout ----------
-export function CheckoutForm({ items, defaultPhone }: { items: { product_id: string; quantity: number }[]; defaultPhone: string }) {
+export function CheckoutForm({ items, defaultPhone, riderFee }: { items: { product_id: string; quantity: number }[]; defaultPhone: string; riderFee: number }) {
   const router = useRouter()
-  const [method, setMethod] = useState<'seller_delivery' | 'pickup'>('seller_delivery')
+  const [method, setMethod] = useState<'seller_delivery' | 'pickup' | 'uniconnect'>('seller_delivery')
+  const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null)
+  const [pinMsg, setPinMsg] = useState('')
   const [location, setLocation] = useState('')
   const [phone, setPhone] = useState(defaultPhone)
   const [notes, setNotes] = useState('')
@@ -145,7 +147,7 @@ export function CheckoutForm({ items, defaultPhone }: { items: { product_id: str
     setBusy(true); setError('')
     const res = await fetch('/api/orders/place', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ items, method, location, phone, instructions: notes || undefined }),
+      body: JSON.stringify({ items, method, location, phone, instructions: notes || undefined, lat: method === 'uniconnect' ? pin?.lat : undefined, lng: method === 'uniconnect' ? pin?.lng : undefined }),
     })
     const j = await res.json().catch(() => ({}))
     setBusy(false)
@@ -154,7 +156,7 @@ export function CheckoutForm({ items, defaultPhone }: { items: { product_id: str
     router.refresh()
   }
 
-  const opt = (v: 'seller_delivery' | 'pickup', title: string, sub: string) => (
+  const opt = (v: 'seller_delivery' | 'pickup' | 'uniconnect', title: string, sub: string) => (
     <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${method === v ? 'border-brand-600 bg-brand-50' : 'border-slate-300 bg-white'}`}>
       <input type="radio" name="m" checked={method === v} onChange={() => setMethod(v)} className="mt-1" />
       <span><span className="block font-semibold">{title}</span><span className="text-xs text-slate-500">{sub}</span></span>
@@ -167,8 +169,14 @@ export function CheckoutForm({ items, defaultPhone }: { items: { product_id: str
         <legend className="mb-1 text-sm font-semibold">Delivery method</legend>
         {opt('seller_delivery', 'Seller arranges delivery', 'The seller brings the item to you.')}
         {opt('pickup', 'I will pick up', 'Collect from the seller at an agreed campus place.')}
-        <div className="rounded-xl border border-dashed border-slate-300 p-3 text-sm text-slate-500">UniConnect rider delivery: not available yet.</div>
+        {opt('uniconnect', `UniConnect rider delivery (+UGX ${riderFee.toLocaleString()})`, 'A verified UniConnect rider collects from the seller and brings it to you. Online payment is needed first and is not live yet, so riders cannot be sent until it is.')}
       </fieldset>
+      {method === 'uniconnect' && (
+        <div className="rounded-xl bg-slate-50 p-3">
+          <button type="button" onClick={() => { setPinMsg('Finding you…'); navigator.geolocation?.getCurrentPosition((p) => { setPin({ lat: p.coords.latitude, lng: p.coords.longitude }); setPinMsg(`Pinned (accurate to about ${Math.round(p.coords.accuracy)} m). Check that it is where you will be.`) }, () => setPinMsg('Could not get your location. Allow location access, or describe the place below.'), { enableHighAccuracy: true, timeout: 15000 }) }} className="min-h-[44px] rounded-xl border border-brand-600 bg-white px-4 text-sm font-bold text-brand-700">Pin my current location</button>
+          {pinMsg && <p className="mt-2 text-xs text-slate-600">{pinMsg}</p>}
+        </div>
+      )}
       <div>
         <label htmlFor="loc" className="mb-1 block text-sm font-semibold">{method === 'pickup' ? 'Preferred meeting place' : 'Delivery location'}</label>
         <input id="loc" required minLength={3} maxLength={300} value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. Hall 3, Room 12, Makerere" className={input} />
@@ -240,7 +248,8 @@ export function SellerOrderActions({ id, status, method }: { id: string; status:
   const next: { label: string; to: string }[] = []
   if (status === 'accepted') next.push({ label: 'Start preparing', to: 'preparing' }, { label: 'Ready', to: 'ready_for_pickup' })
   if (status === 'preparing') next.push({ label: 'Ready', to: 'ready_for_pickup' })
-  if (status === 'ready_for_pickup') next.push(method === 'pickup' ? { label: 'Handed over to buyer', to: 'delivered' } : { label: 'Out for delivery', to: 'out_for_delivery' })
+  if (status === 'ready_for_pickup' && method === 'pickup') next.push({ label: 'Handed over to buyer', to: 'delivered' })
+  if (status === 'ready_for_pickup' && method === 'seller_delivery') next.push({ label: 'Out for delivery', to: 'out_for_delivery' })
   if (status === 'out_for_delivery') next.push({ label: 'Delivered', to: 'delivered' })
   if (!next.length) return null
   return (

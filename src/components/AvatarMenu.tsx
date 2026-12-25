@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronDown, Heart, Package, Store, LayoutDashboard, LogOut, MessageCircle, Settings, Shield } from 'lucide-react'
+import { Bike, ChevronDown, Heart, Package, Store, LayoutDashboard, LogOut, MessageCircle, Settings, Shield } from 'lucide-react'
 
 export default function AvatarMenu({ initial, name, isStaff }: { initial: string; name: string; isStaff: boolean }) {
   const [open, setOpen] = useState(false)
@@ -40,6 +40,7 @@ export default function AvatarMenu({ initial, name, isStaff }: { initial: string
             <Link href="/dashboard" className={item}><LayoutDashboard size={17} className="text-brand-600" />My dashboard</Link>
             <Link href="/orders" className={item}><Package size={17} className="text-brand-600" />My orders</Link>
             <Link href="/seller/orders" className={item}><Store size={17} className="text-brand-600" />Seller orders</Link>
+            <Link href="/rider" className={item}><Bike size={17} className="text-brand-600" />Rider dashboard</Link>
             <Link href="/saved" className={item}><Heart size={17} className="text-brand-600" />Saved items</Link>
             <Link href="/messages" className={item}><MessageCircle size={17} className="text-brand-600" />Messages</Link>
             <Link href="/settings" className={item}><Settings size={17} className="text-brand-600" />Settings</Link>

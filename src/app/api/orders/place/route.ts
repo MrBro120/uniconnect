@@ -8,7 +8,9 @@ import { containsContactInfo } from '@/lib/contact'
 
 const schema = z.object({
   items: z.array(z.object({ product_id: z.string().uuid(), quantity: z.number().int().min(1).max(99) })).min(1).max(30),
-  method: z.enum(['seller_delivery', 'pickup']),
+  method: z.enum(['seller_delivery', 'pickup', 'uniconnect']),
+  lat: z.number().min(-90).max(90).optional(),
+  lng: z.number().min(-180).max(180).optional(),
   location: z.string().min(3).max(300),
   phone: z.string().min(9).max(30),
   instructions: z.string().max(500).optional(),
@@ -28,7 +30,7 @@ export async function POST(request: Request) {
   }
 
   const { data, error } = await supabase.rpc('place_order', {
-    p_items: d.items, p_method: d.method, p_location: d.location, p_phone: d.phone, p_instructions: d.instructions ?? null,
+    p_items: d.items, p_method: d.method, p_location: d.location, p_phone: d.phone, p_instructions: d.instructions ?? null, p_lat: d.lat ?? null, p_lng: d.lng ?? null,
   })
   if (error) return NextResponse.json({ error: error.message }, { status: 400 })
 

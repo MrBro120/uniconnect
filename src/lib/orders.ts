@@ -4,6 +4,7 @@ export const STATUS_LABEL: Record<string, string> = {
   rejected: 'Rejected',
   preparing: 'Preparing',
   ready_for_pickup: 'Ready',
+  rider_assigned: 'Rider assigned',
   out_for_delivery: 'On the way',
   delivered: 'Delivered',
   completed: 'Completed',
@@ -16,13 +17,14 @@ export const STATUS_STYLE: Record<string, string> = {
   preparing: 'bg-blue-100 text-blue-800',
   ready_for_pickup: 'bg-indigo-100 text-indigo-800',
   out_for_delivery: 'bg-indigo-100 text-indigo-800',
+  rider_assigned: 'bg-indigo-100 text-indigo-800',
   delivered: 'bg-green-100 text-green-800',
   completed: 'bg-green-100 text-green-800',
   rejected: 'bg-red-100 text-red-700',
   cancelled: 'bg-slate-200 text-slate-700',
   disputed: 'bg-red-100 text-red-700',
 }
-export const METHOD_LABEL: Record<string, string> = { seller_delivery: 'Seller delivers', pickup: 'Pick up from seller' }
+export const METHOD_LABEL: Record<string, string> = { seller_delivery: 'Seller delivers', pickup: 'Pick up from seller', uniconnect: 'UniConnect rider' }
 
 export interface OrderRow {
   id: string
@@ -33,6 +35,9 @@ export interface OrderRow {
   contact_phone: string
   instructions: string | null
   total: number
+  delivery_fee: number
+  payment_status: string
+  pickup_location: string | null
   currency: string
   rejection_reason: string | null
   created_at: string
@@ -41,4 +46,4 @@ export interface OrderRow {
   order_items: { id: string; title: string; unit_price: number; quantity: number; product_id: string | null }[]
 }
 export const ORDER_SELECT =
-  'id,reference,status,delivery_method,delivery_location,contact_phone,instructions,total,currency,rejection_reason,created_at,buyer_id,seller_id,order_items(id,title,unit_price,quantity,product_id)'
+  'id,reference,status,delivery_method,delivery_location,contact_phone,instructions,total,delivery_fee,payment_status,pickup_location,currency,rejection_reason,created_at,buyer_id,seller_id,order_items(id,title,unit_price,quantity,product_id)'
