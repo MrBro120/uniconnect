@@ -8,7 +8,7 @@ import StatusBadge from '@/components/StatusBadge'
 
 export const metadata = { title: 'Riders and deliveries' }
 
-interface Rider { id: string; rider_code: string; full_name: string; phone: string; residential_area: string; operating_area: string; vehicle: string | null; emergency_contact: string; id_number: string; status: string; is_online: boolean; last_lat: number | null; last_lng: number | null; last_located_at: string | null }
+interface Rider { id: string; rider_code: string; full_name: string; phone: string; residential_area: string | null; operating_area: string | null; vehicle: string | null; emergency_contact: string; id_number: string; status: string; is_online: boolean; last_lat: number | null; last_lng: number | null; last_located_at: string | null }
 
 export default async function AdminRidersPage() {
   const { supabase, user } = await requireUser('/admin/riders')
@@ -42,7 +42,7 @@ export default async function AdminRidersPage() {
             const ready = o.status === 'ready_for_pickup' && o.payment_status === 'verified' && !!o.pickup_location
             const opts = free.map((r) => {
               const km = o.pickup_lat != null && o.pickup_lng != null && r.last_lat != null && r.last_lng != null ? distanceKm(o.pickup_lat, o.pickup_lng, r.last_lat, r.last_lng) : null
-              return { id: r.id, km, label: `${r.rider_code} ${r.full_name} · ${r.operating_area}${km != null ? ` · ${km.toFixed(1)} km away` : ''}` }
+              return { id: r.id, km, label: `${r.rider_code} ${r.full_name}${km != null ? ` · ${km.toFixed(1)} km away` : ''}` }
             }).sort((a, b) => (a.km ?? 1e9) - (b.km ?? 1e9))
             return (
               <li key={o.id} className="rounded-2xl bg-white p-4">
@@ -77,7 +77,7 @@ export default async function AdminRidersPage() {
         {riders.map((r) => (
           <li key={r.id} className="rounded-2xl bg-white p-4 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-bold">{r.rider_code} · {r.full_name}</p><span className="font-semibold">{r.status}{r.status === 'verified' && (r.is_online ? ' · online' : ' · offline')}</span></div>
-            <p className="text-slate-600">{r.phone} · lives in {r.residential_area} · delivers in {r.operating_area}{r.vehicle ? ` · ${r.vehicle}` : ''}</p>
+            <p className="text-slate-600">{r.phone}{r.vehicle ? ` · ${r.vehicle}` : ''}</p>
             <p className="text-slate-600">Emergency: {r.emergency_contact} · ID no: {r.id_number}</p>
             <p className="text-slate-600">Balance to pay out: UGX {Math.round(bal(r.id)).toLocaleString()}</p>
             <div className="mt-2 space-y-2"><RiderStatusButtons riderId={r.id} status={r.status} /><LedgerForm riderId={r.id} /></div>

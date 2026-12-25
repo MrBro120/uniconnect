@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { MapPin, Navigation } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { navigateLink } from '@/lib/maps'
+import { OfferCard } from './RiderHome'
 
 const btn = 'min-h-[44px] rounded-xl px-5 font-bold transition active:scale-95 disabled:opacity-50'
 const input = 'min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-4 outline-none focus:border-brand-500'
@@ -30,7 +31,7 @@ function useRpc() {
 // ---------- Registration ----------
 export function RiderRegisterForm() {
   const { call, busy, error } = useRpc()
-  const [f, setF] = useState({ name: '', phone: '', residential: '', operating: '', vehicle: '', emergency: '', idn: '' })
+  const [f, setF] = useState({ name: '', phone: '', vehicle: '', emergency: '', idn: '' })
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value })
   const field = (k: keyof typeof f, label: string, hint?: string, req = true) => (
     <div>
@@ -40,11 +41,9 @@ export function RiderRegisterForm() {
     </div>
   )
   return (
-    <form onSubmit={(e) => { e.preventDefault(); call('register_rider', { p_name: f.name, p_phone: f.phone, p_residential: f.residential, p_operating: f.operating, p_vehicle: f.vehicle, p_emergency: f.emergency, p_id_number: f.idn }) }} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+    <form onSubmit={(e) => { e.preventDefault(); call('register_rider', { p_name: f.name, p_phone: f.phone, p_vehicle: f.vehicle, p_emergency: f.emergency, p_id_number: f.idn }) }} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
       {field('name', 'Full name')}
       {field('phone', 'Phone number')}
-      {field('residential', 'Where you live')}
-      {field('operating', 'Area you will deliver in')}
       {field('vehicle', 'Motorcycle or vehicle (plate number)', undefined, false)}
       {field('emergency', 'Emergency contact (name and phone)')}
       {field('idn', 'National ID number', 'Only you and UniConnect admins can see this. Used to verify you.')}
@@ -65,29 +64,34 @@ export function OnlineSwitch({ online, verified }: { online: boolean; verified: 
     const supabase = createClient()
     const id = navigator.geolocation.watchPosition(
       (p) => {
-        setGps(`GPS on, accurate to about ${Math.round(p.coords.accuracy)} m`)
+        setGps('GPS is on')
         if (Date.now() - last.current < 20000) return
         last.current = Date.now()
         void supabase.rpc('rider_update_location', { p_lat: p.coords.latitude, p_lng: p.coords.longitude, p_accuracy: p.coords.accuracy })
       },
-      () => setGps('Location blocked. Allow location access in your browser so buyers and admins can see you.'),
+      () => setGps('blocked'),
       { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 },
     )
     return () => navigator.geolocation.clearWatch(id)
   }, [online])
 
   return (
-    <div className="rounded-2xl bg-white p-4">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <p className="font-bold">{online ? 'You are online' : 'You are offline'}</p>
-          <p className="text-xs text-slate-500">{online ? 'Your location is shared with UniConnect while this page is open.' : 'Your location is not tracked while offline.'}</p>
-        </div>
-        <button disabled={busy || !verified} onClick={() => call('rider_set_online', { p_online: !online })} className={`${btn} ${online ? 'bg-red-600 text-white' : 'bg-green-600 text-white'}`}>{online ? 'Go offline' : 'Go online'}</button>
-      </div>
-      {!verified && <p className="mt-2 text-sm text-amber-700">You can go online once an admin verifies your account.</p>}
-      {online && gps && <p className="mt-2 text-xs text-slate-600">{gps}</p>}
-      {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
+    <div className="rounded-3xl bg-white p-4 shadow-sm">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={online}
+        disabled={busy || !verified}
+        onClick={() => call('rider_set_online', { p_online: !online })}
+        className={`relative block h-[64px] w-full overflow-hidden rounded-full transition-colors duration-300 disabled:opacity-50 ${online ? 'bg-green-500' : 'bg-slate-200'}`}
+      >
+        <span className="absolute top-1.5 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-white text-xl shadow transition-all duration-300" style={{ left: online ? 'calc(100% - 3.5rem)' : '0.375rem' }} aria-hidden="true">{online ? '⚡' : '⏻'}</span>
+        <span className={`absolute inset-0 flex items-center text-lg font-extrabold ${online ? 'justify-start pl-8 text-white' : 'justify-end pr-8 text-slate-600'}`}>{busy ? 'Please wait…' : online ? 'Online' : 'Go online'}</span>
+      </button>
+      <p className="mt-2 text-center text-xs text-slate-500">
+        {!verified ? 'You can go online once an admin verifies your account.' : online ? (gps === 'blocked' ? 'Location is blocked. Allow location in your browser so we can find orders near you.' : 'You are visible to nearby orders. Keep this page open.') : 'You are offline. Your location is not tracked.'}
+      </p>
+      {error && <p role="alert" className="mt-2 text-center text-sm text-red-600">{error}</p>}
     </div>
   )
 }
@@ -98,13 +102,16 @@ export interface RiderDelivery {
   pickup_location: string | null; pickup_lat: number | null; pickup_lng: number | null
   dropoff_location: string; dropoff_lat: number | null; dropoff_lng: number | null
   instructions: string | null; assigned_at: string; delivered_at: string | null
+  offer_expires_at?: string; distance_km?: number | null
 }
 
 export function DeliveryCard({ d }: { d: RiderDelivery }) {
-  const { call, busy, error, setError } = useRpc()
+  return d.status === 'assigned' ? <OfferCard d={d} /> : <ActiveDelivery d={d} />
+}
+
+function ActiveDelivery({ d }: { d: RiderDelivery }) {
+  const { call, busy, error } = useRpc()
   const [code, setCode] = useState('')
-  const [reason, setReason] = useState('')
-  const [declining, setDeclining] = useState(false)
   const nav = (lat: number | null, lng: number | null, text: string | null) => (
     <a href={navigateLink(lat, lng, text)} target="_blank" rel="noopener noreferrer" className={`${btn} inline-flex items-center gap-2 bg-brand-600 text-white`}><Navigation size={17} />Navigate</a>
   )
@@ -120,28 +127,19 @@ export function DeliveryCard({ d }: { d: RiderDelivery }) {
         <span className="font-bold">{d.reference}</span>
         <span className="rounded-full bg-indigo-100 px-2.5 py-1 text-xs font-bold text-indigo-800">{d.status}</span>
       </div>
-      <p className="mt-1 text-sm text-slate-600">{d.item_count} item(s) · You earn UGX {Number(d.fee).toLocaleString()}</p>
+      <ol className="mt-3 flex items-center gap-1 text-[11px] font-bold" aria-label="Delivery progress">
+        {['Go to pickup', 'Collected', 'Delivered'].map((t, i) => {
+          const at = d.status === 'accepted' ? 0 : d.status === 'collected' ? 1 : 2
+          return <li key={t} className={`flex-1 rounded-full px-2 py-1.5 text-center ${i < at ? 'bg-green-100 text-green-800' : i === at ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-400'}`}>{t}</li>
+        })}
+      </ol>
+      <p className="mt-2 text-sm text-slate-600">{d.item_count} item(s) · You earn UGX {Number(d.fee).toLocaleString()}</p>
       <div className="mt-3 space-y-2 text-sm">
         <p><MapPin size={14} className="mr-1 inline text-green-600" /><span className="font-semibold">Pick up:</span> {d.pickup_location ?? 'Address not set'}</p>
         <p><MapPin size={14} className="mr-1 inline text-red-600" /><span className="font-semibold">Deliver to:</span> {d.dropoff_location}</p>
         {d.instructions && <p className="text-slate-600">Note: {d.instructions}</p>}
       </div>
 
-      {d.status === 'assigned' && !declining && (
-        <div className="mt-3 flex gap-2">
-          <button disabled={busy} onClick={() => call('rider_respond_delivery', { p_delivery: d.id, p_accept: true, p_reason: null })} className={`${btn} bg-green-600 text-white`}>Accept</button>
-          <button onClick={() => setDeclining(true)} className={`${btn} border border-red-300 bg-white text-red-600`}>Reject</button>
-        </div>
-      )}
-      {d.status === 'assigned' && declining && (
-        <div className="mt-3 space-y-2">
-          <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Short reason" className={input} />
-          <div className="flex gap-2">
-            <button disabled={busy} onClick={() => call('rider_respond_delivery', { p_delivery: d.id, p_accept: false, p_reason: reason })} className={`${btn} bg-red-600 text-white`}>Confirm</button>
-            <button onClick={() => { setDeclining(false); setError('') }} className={`${btn} bg-white`}>Back</button>
-          </div>
-        </div>
-      )}
       {d.status === 'accepted' && (
         <div className="mt-3 space-y-2">
           {nav(d.pickup_lat, d.pickup_lng, d.pickup_location)}
@@ -170,6 +168,7 @@ export function SellerPickupForm({ orderId, current }: { orderId: string; curren
   return (
     <div className="mt-3 space-y-2 rounded-xl bg-slate-50 p-3">
       <label htmlFor={`pk${orderId}`} className="block text-sm font-semibold">Where should the rider collect it?</label>
+      <p className="text-xs text-slate-500">Tap “Pin my current location” while you are at the pickup place. This is how UniConnect finds the nearest rider for you.</p>
       <input id={`pk${orderId}`} value={text} onChange={(e) => setText(e.target.value)} placeholder="Shop / hostel / landmark" className={input} />
       <button type="button" onClick={() => navigator.geolocation?.getCurrentPosition((p) => { setPin({ lat: p.coords.latitude, lng: p.coords.longitude }); setMsg('Location pinned.') }, () => setMsg('Could not get your location.'), { enableHighAccuracy: true, timeout: 15000 })} className="text-sm font-semibold text-brand-600 underline">Pin my current location</button>
       {msg && <span className="ml-2 text-xs text-slate-600">{msg}</span>}
