@@ -29,6 +29,10 @@ export default async function MessagesPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-8">
       <h1 className="text-3xl font-extrabold">Messages</h1>
+      <div className="mt-4 flex gap-2" role="tablist">
+        <Link href="/messages" className="rounded-full bg-brand-600 px-4 py-2 text-sm font-bold text-white">Chats</Link>
+        <Link href="/calls" className="rounded-full bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-600">Calls</Link>
+      </div>
       {rows.length ? (
         <ul className="mt-4 space-y-2">
           {rows.map((r) => (
