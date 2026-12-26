@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { BadgeCheck, ImageOff, MapPin } from 'lucide-react'
-import { formatPrice, timeAgo } from '@/lib/format'
+import { formatPrice } from '@/lib/format'
 import { mediaUrl } from '@/lib/media'
 import { CONDITION_LABEL } from '@/lib/constants'
 import { discountPercent, firstImageKey, type ProductListItem } from '@/lib/types'
@@ -70,7 +70,7 @@ export default function ProductCard({ product, campus, heart, flash, rank, sold 
             <p className="mt-auto flex items-center gap-1 pt-1 text-[11px] text-slate-500">
               {sold ? <span className="mr-1 shrink-0 rounded-full bg-orange-100 px-1.5 py-0.5 font-bold text-orange-700">{sold} sold</span> : null}
               {product.seller?.is_verified && <BadgeCheck size={13} className="shrink-0 text-brand-600" />}
-              <span className="truncate">{product.seller?.full_name || 'Student seller'} • {timeAgo(product.created_at)}</span>
+              <span className="truncate">{product.seller?.full_name || 'Student seller'}</span>
             </p>
           )}
         </div>

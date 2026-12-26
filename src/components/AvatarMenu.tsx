@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Bike, ChevronDown, Heart, Zap, Package, Store, LayoutDashboard, LogOut, MessageCircle, Settings, Shield } from 'lucide-react'
+import { Bike, ChevronDown, Heart, Zap, Package, Store, LayoutDashboard, LogOut, MessageCircle, Settings } from 'lucide-react'
 
-export default function AvatarMenu({ initial, name, isStaff }: { initial: string; name: string; isStaff: boolean }) {
+export default function AvatarMenu({ initial, name }: { initial: string; name: string; isStaff?: boolean }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const path = usePathname()
@@ -45,7 +45,6 @@ export default function AvatarMenu({ initial, name, isStaff }: { initial: string
             <Link href="/saved" className={item}><Heart size={17} className="text-brand-600" />Saved items</Link>
             <Link href="/messages" className={item}><MessageCircle size={17} className="text-brand-600" />Messages</Link>
             <Link href="/settings" className={item}><Settings size={17} className="text-brand-600" />Settings</Link>
-            {isStaff && <Link href="/admin" className={item}><Shield size={17} className="text-brand-600" />Admin dashboard</Link>}
             <form action="/auth/signout" method="post" className="mt-1 border-t border-slate-100 pt-1">
               <button className={`${item} text-red-600 hover:bg-red-50`}><LogOut size={17} />Log out</button>
             </form>

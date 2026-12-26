@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { GraduationCap, Search, ShoppingCart, Tag } from 'lucide-react'
+import { Search, ShoppingCart, Tag } from 'lucide-react'
+import Logo from './Logo'
 import { createClient } from '@/lib/supabase/server'
 import NotificationBell from './NotificationBell'
 import AvatarMenu from './AvatarMenu'
@@ -45,15 +46,7 @@ export default async function Header() {
       <header className="border-b border-slate-100 bg-white md:sticky md:top-0 md:z-40 md:border-b-0 md:shadow-sm">
         <div className="mx-auto max-w-7xl px-3 sm:px-4">
           <div className="flex items-center gap-3 py-2 md:py-3">
-            <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="UniConnect home">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-white">
-                <GraduationCap size={22} />
-              </span>
-              <span className="leading-none">
-                <span className="block text-xl font-extrabold tracking-tight text-brand-900">UniConnect</span>
-                <span className="mt-0.5 block text-[10px] font-medium text-slate-500">Connect • Trade • Grow</span>
-              </span>
-            </Link>
+            <Logo />
 
             <SearchBox className="mx-4 hidden max-w-2xl flex-1 md:flex" />
             <Link href="/sell" className={`${sellBtn} hidden md:inline-flex`}><Tag size={16} />Sell</Link>

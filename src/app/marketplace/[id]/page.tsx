@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { BadgeCheck, ImageOff } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { isSaved } from '@/lib/auth'
-import { formatPrice, timeAgo } from '@/lib/format'
+import { formatPrice } from '@/lib/format'
 import { mediaUrl } from '@/lib/media'
 import { CONDITIONS } from '@/lib/constants'
 import { DeleteListingButton, MarkSoldButton, MessageSellerButton } from '@/components/ListingActions'
@@ -43,6 +43,8 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
 
   const p = data as unknown as Detail
   const me = auth.user?.id
+  // Only staff see when an item was uploaded. Buyers and other sellers never do.
+  const isStaff = me ? ((await supabase.rpc('is_admin')).data === true) : false
   const isOwner = me === p.seller_id
   const images = [...p.product_images].sort((a, b) => a.position - b.position)
   const condition = CONDITIONS.find((c) => c.value === p.condition)?.label
@@ -70,7 +72,8 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         <p className="mt-2 text-3xl font-extrabold text-brand-600">{formatPrice(p.price, p.currency)}</p>
         {p.status === 'active' && p.stock_quantity > 0 && <p className="mt-1 text-sm font-semibold text-green-700">{p.stock_quantity} in stock</p>}
         {p.status === 'sold' && <p className="mt-2 inline-block rounded-md bg-slate-900 px-2 py-1 text-sm font-bold text-white">Sold</p>}
-        <p className="mt-3 text-sm text-slate-500">{p.category}{condition ? ` • ${condition}` : ''} • {timeAgo(p.created_at)}</p>
+        <p className="mt-3 text-sm text-slate-500">{p.category}{condition ? ` • ${condition}` : ''}</p>
+        {isStaff && <p className="mt-1 inline-block rounded-md bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-800">Staff only: uploaded {new Date(p.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</p>}
 
         <div className="mt-4 flex items-center gap-2 rounded-xl bg-white p-4 text-sm">
           {p.seller?.is_verified && <BadgeCheck size={18} className="text-brand-600" />}

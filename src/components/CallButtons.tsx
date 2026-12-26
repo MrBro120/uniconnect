@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Ban, Phone, Video } from 'lucide-react'
+import { Ban, Phone } from 'lucide-react'
 import { useCalls } from '@/components/CallProvider'
 import { createClient } from '@/lib/supabase/client'
 import { ReportButton } from '@/components/SaveReport'
@@ -27,7 +27,6 @@ export default function CallButtons({ otherId, otherName }: { otherId: string; o
     <div className="mb-3">
       <div className="flex flex-wrap items-center gap-2">
         <button disabled={busy} onClick={() => go('audio')} className={b}><Phone size={16} />Voice call</button>
-        <button disabled={busy} onClick={() => go('video')} className={b}><Video size={16} />Video call</button>
         <button onClick={block} className={`${b} text-red-600`}><Ban size={16} />Block</button>
         <ReportButton targetType="user" targetId={otherId} loggedIn />
       </div>

@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { ArrowRight, BookOpen, Flame, Armchair, BedDouble, Dumbbell, Laptop, Megaphone, MoreHorizontal, ShieldCheck, Shirt, UtensilsCrossed, Zap, type LucideIcon } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
-import { FLASH_SELECT, PRODUCT_LIST_SELECT, discountPercent, type FlashItem, type ProductListItem } from '@/lib/types'
+import { FLASH_SELECT, PRODUCT_LIST_SELECT, discountPercent, firstImageKey, type FlashItem, type ProductListItem } from '@/lib/types'
+import { mediaUrl } from '@/lib/media'
 import { CATEGORIES, JOB_TYPES } from '@/lib/constants'
 import { formatPrice } from '@/lib/format'
 import ProductCard from '@/components/ProductCard'
@@ -34,9 +35,10 @@ export default async function HomePage() {
   const profile = user ? (await supabase.from('profiles').select('university_id').eq('id', user.id).maybeSingle()).data : null
   const universityId = (profile?.university_id as string | null | undefined) ?? null
 
-  const [flashRes, topRes, recentRes, campusRes, gigsRes, jobsRes, servicesRes, lostRes, annRes, unisRes, savedRes] = await Promise.all([
+  const [flashRes, topRes, catPhotosRes, recentRes, campusRes, gigsRes, jobsRes, servicesRes, lostRes, annRes, unisRes, savedRes] = await Promise.all([
     supabase.from('flash_sales').select(FLASH_SELECT).eq('is_active', true).lte('starts_at', nowIso).gt('ends_at', nowIso).order('ends_at').limit(12),
     supabase.rpc('top_selling', { p_limit: 12, p_days: 30 }),
+    supabase.from('products').select('category,product_images(position,asset:storage_assets(object_key))').eq('status', 'active').order('created_at', { ascending: false }).limit(120),
     supabase.from('products').select(PRODUCT_LIST_SELECT).eq('status', 'active').order('created_at', { ascending: false }).limit(8),
     universityId
       ? supabase.from('products').select(PRODUCT_LIST_SELECT).eq('status', 'active').eq('university_id', universityId).order('created_at', { ascending: false }).limit(12)
@@ -71,6 +73,15 @@ export default async function HomePage() {
     const { data: topProducts } = await supabase.from('products').select(PRODUCT_LIST_SELECT).in('id', topRows.map((r) => r.product_id))
     const byId = new Map(((topProducts ?? []) as unknown as ProductListItem[]).map((p) => [p.id, p]))
     topItems = topRows.flatMap((r) => { const p = byId.get(r.product_id); return p ? [{ product: p, units: Number(r.units) }] : [] })
+  }
+
+  // One real item photo per category (newest listing that has a photo)
+  const catPhoto = new Map<string, string>()
+  for (const row of (catPhotosRes.data ?? []) as unknown as { category: string; product_images: { position: number; asset: { object_key: string } | null }[] }[]) {
+    if (catPhoto.has(row.category)) continue
+    const key = firstImageKey({ product_images: row.product_images })
+    const url = mediaUrl(key)
+    if (url) catPhoto.set(row.category, url)
   }
 
   const recent = (recentRes.data ?? []) as unknown as ProductListItem[]
@@ -180,8 +191,15 @@ export default async function HomePage() {
             <div className="grid grid-cols-4 gap-2 sm:gap-3 lg:grid-cols-8">
               {CATEGORIES.map((c) => {
                 const Icon = CATEGORY_ICONS[c] ?? MoreHorizontal
-                return (
-                  <Link key={c} href={`/marketplace?category=${encodeURIComponent(c)}`} className="flex flex-col items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-1 py-3 text-center transition duration-200 hover:-translate-y-0.5 hover:border-brand-500 hover:shadow-md active:scale-95">
+                const photo = catPhoto.get(c)
+                return photo ? (
+                  <Link key={c} href={`/marketplace?category=${encodeURIComponent(c)}`} className="group relative block aspect-square overflow-hidden rounded-xl bg-slate-100 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-95">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={photo} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
+                    <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-1.5 pb-1.5 pt-6 text-center text-[11px] font-bold leading-tight text-white sm:text-xs">{c}</span>
+                  </Link>
+                ) : (
+                  <Link key={c} href={`/marketplace?category=${encodeURIComponent(c)}`} className="flex aspect-square flex-col items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-1 text-center transition duration-200 hover:-translate-y-0.5 hover:border-brand-500 hover:shadow-md active:scale-95">
                     <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-50 text-brand-600"><Icon size={21} /></span>
                     <span className="line-clamp-2 text-[11px] font-semibold leading-tight text-slate-700 sm:text-xs">{c}</span>
                   </Link>
