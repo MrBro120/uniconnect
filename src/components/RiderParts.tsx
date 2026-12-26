@@ -6,6 +6,7 @@ import { MapPin, Navigation } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { navigateLink } from '@/lib/maps'
 import { OfferCard } from './RiderHome'
+import { RiderPayStep } from './MomoParts'
 
 const btn = 'min-h-[44px] rounded-xl px-5 font-bold transition active:scale-95 disabled:opacity-50'
 const input = 'min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-4 outline-none focus:border-brand-500'
@@ -103,6 +104,8 @@ export interface RiderDelivery {
   dropoff_location: string; dropoff_lat: number | null; dropoff_lng: number | null
   instructions: string | null; assigned_at: string; delivered_at: string | null
   offer_expires_at?: string; distance_km?: number | null
+  amount_due?: number; momo_status?: string | null; momo_txn_id?: string | null
+  merchant_network?: string | null; merchant_code?: string | null; merchant_name?: string | null
 }
 
 export function DeliveryCard({ d }: { d: RiderDelivery }) {
@@ -150,8 +153,10 @@ function ActiveDelivery({ d }: { d: RiderDelivery }) {
       {d.status === 'collected' && (
         <div className="mt-3 space-y-2">
           {nav(d.dropoff_lat, d.dropoff_lng, d.dropoff_location)}
-          <p className="text-sm text-slate-600">When you reach the buyer, ask for their 6-digit delivery code.</p>
-          <div className="flex gap-2"><input inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} placeholder="Delivery code" className={input} /><button disabled={busy || code.length !== 6} onClick={() => verify('rider_verify_delivery')} className={`${btn} bg-green-600 text-white`}>Confirm</button></div>
+          {!d.momo_status && d.amount_due != null && <RiderPayStep deliveryId={d.id} amount={d.amount_due} network={d.merchant_network ?? null} code={d.merchant_code ?? null} name={d.merchant_name ?? null} />}
+          {d.momo_status && <p className="rounded-xl bg-green-50 p-3 text-sm font-semibold text-green-800">Payment ID {d.momo_txn_id} sent to the seller. Now finish below.</p>}
+          <p className="text-sm text-slate-600">{d.momo_status ? 'Step 2: ask the buyer for their 6-digit delivery code.' : 'Step 2 (after payment): the buyer’s 6-digit delivery code.'}</p>
+          <div className="flex gap-2"><input inputMode="numeric" maxLength={6} value={code} disabled={!d.momo_status} onChange={(e) => setCode(e.target.value)} placeholder="Delivery code" className={input} /><button disabled={busy || code.length !== 6 || !d.momo_status} onClick={() => verify('rider_verify_delivery')} className={`${btn} bg-green-600 text-white`}>Confirm</button></div>
         </div>
       )}
       {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}

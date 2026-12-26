@@ -6,7 +6,7 @@ import { METHOD_LABEL, ORDER_SELECT, STATUS_LABEL, type OrderRow } from '@/lib/o
 import StatusBadge from '@/components/StatusBadge'
 import { BuyerOrderActions } from '@/components/OrderActions'
 import { RateRider } from '@/components/RiderParts'
-import { PayButton } from '@/components/PaymentParts'
+import { netLabel } from '@/components/MomoParts'
 import { viewLink } from '@/lib/maps'
 import { timeAgo as ago } from '@/lib/format'
 
@@ -48,9 +48,19 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       {o.delivery_method === 'uniconnect' && (
         <div className="mt-4 rounded-2xl bg-white p-4 text-sm">
           <p className="font-bold">UniConnect rider delivery (fee {formatPrice(o.delivery_fee, o.currency)})</p>
-          {o.payment_status !== 'verified' && !info && <p className="mt-1 text-slate-600">A rider is sent after the seller accepts and your payment is verified.</p>}
-          {isBuyer && o.payment_status === 'unpaid' && ['accepted', 'preparing', 'ready_for_pickup'].includes(o.status) && <PayButton orderId={o.id} amountLabel={formatPrice(o.total, o.currency)} />}
-          {o.payment_status === 'verified' && <p className="mt-1 font-semibold text-green-700">Payment verified</p>}
+          {!info && <p className="mt-1 text-slate-600">The nearest rider is sent once the seller marks your order ready. You pay when the rider arrives.</p>}
+          {o.payment_status === 'verified' && <p className="mt-1 font-semibold text-green-700">Payment confirmed</p>}
+          {o.payment_status !== 'verified' && o.merchant_code && info && ['accepted', 'collected'].includes(info.status) && (
+            <div className="mt-2 rounded-xl bg-gold-500/20 p-3">
+              <p className="font-semibold">Pay when the item is in your hands</p>
+              <p className="mt-1">Send exactly <b>{formatPrice(o.total, o.currency)}</b> to the seller&apos;s {netLabel(o.merchant_network)} merchant code:</p>
+              <p className="my-1 text-2xl font-extrabold tracking-widest">{o.merchant_code}</p>
+              {o.merchant_name && <p className="text-xs">Name on the code: {o.merchant_name}</p>}
+              <p className="mt-2 text-xs">Show the rider your payment confirmation message. The money goes straight to the seller. Never pay the rider cash and never pay any other number.</p>
+            </div>
+          )}
+          {o.momo_status === 'submitted' && <p className="mt-2 text-slate-600">Payment ID {o.momo_txn_id} was sent to the seller to confirm.</p>}
+          {o.momo_status === 'disputed' && <p className="mt-2 font-semibold text-red-700">The seller says this payment did not arrive. UniConnect is checking it. Keep your confirmation message.</p>}
           {info && (
             <>
               <p className="mt-1">Rider {info.rider_name} · Rider ID <span className="font-bold tracking-widest">{info.rider_code}</span></p>

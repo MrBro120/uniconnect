@@ -122,7 +122,7 @@ export function CartView({ lines }: { lines: CartLine[] }) {
       {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
       <div className="mt-6 rounded-2xl bg-white p-4">
         <div className="flex justify-between text-sm"><span>Subtotal</span><span className="font-bold">{formatPrice(total, cur)}</span></div>
-        <p className="mt-1 text-xs text-slate-500">Delivery is arranged with each seller. Payment is not collected online yet.</p>
+        <p className="mt-1 text-xs text-slate-500">Delivery is arranged with each seller. For rider delivery you pay the seller\'s merchant code at delivery.</p>
         <Link href={blocked ? '#' : '/checkout'} aria-disabled={blocked} className={`${btn} mt-3 flex w-full items-center justify-center bg-gold-500 text-brand-900 ${blocked ? 'pointer-events-none opacity-40' : ''}`}>Checkout</Link>
       </div>
     </div>
@@ -169,7 +169,7 @@ export function CheckoutForm({ items, defaultPhone, riderFee }: { items: { produ
         <legend className="mb-1 text-sm font-semibold">Delivery method</legend>
         {opt('seller_delivery', 'Seller arranges delivery', 'The seller brings the item to you.')}
         {opt('pickup', 'I will pick up', 'Collect from the seller at an agreed campus place.')}
-        {opt('uniconnect', `UniConnect rider delivery (+UGX ${riderFee.toLocaleString()})`, 'A verified UniConnect rider collects from the seller and brings it to you. Online payment is needed first and is not live yet, so riders cannot be sent until it is.')}
+        {opt('uniconnect', `UniConnect rider delivery (+UGX ${riderFee.toLocaleString()})`, 'A verified UniConnect rider collects from the seller and brings it to you. You pay the seller\'s MTN or Airtel merchant code when the item arrives.')}
       </fieldset>
       {method === 'uniconnect' && (
         <div className="rounded-xl bg-slate-50 p-3">

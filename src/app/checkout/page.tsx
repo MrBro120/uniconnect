@@ -24,7 +24,7 @@ export default async function CheckoutPage() {
         ))}
         <li className="flex justify-between border-t border-slate-100 pt-2 font-extrabold"><span>Total</span><span>{formatPrice(total, cur)}</span></li>
       </ul>
-      <p className="mt-2 text-xs text-slate-500">Items from different sellers become separate orders. The seller confirms stock before anything is final. Payment is not collected online yet.</p>
+      <p className="mt-2 text-xs text-slate-500">Items from different sellers become separate orders. The seller confirms stock before anything is final. For rider delivery you pay the seller’s MoMo merchant code when the item arrives.</p>
       <div className="mt-4">
         <CheckoutForm items={rows.map((r) => ({ product_id: r.product_id, quantity: r.quantity }))} defaultPhone="" riderFee={riderFee} />
       </div>

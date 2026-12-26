@@ -38,6 +38,11 @@ export interface OrderRow {
   delivery_fee: number
   payment_status: string
   pickup_location: string | null
+  merchant_network: string | null
+  merchant_code: string | null
+  merchant_name: string | null
+  momo_txn_id: string | null
+  momo_status: string | null
   currency: string
   rejection_reason: string | null
   created_at: string
@@ -46,4 +51,4 @@ export interface OrderRow {
   order_items: { id: string; title: string; unit_price: number; quantity: number; product_id: string | null }[]
 }
 export const ORDER_SELECT =
-  'id,reference,status,delivery_method,delivery_location,contact_phone,instructions,total,delivery_fee,payment_status,pickup_location,currency,rejection_reason,created_at,buyer_id,seller_id,order_items(id,title,unit_price,quantity,product_id)'
+  'id,reference,status,delivery_method,delivery_location,contact_phone,instructions,total,delivery_fee,payment_status,pickup_location,merchant_network,merchant_code,merchant_name,momo_txn_id,momo_status,currency,rejection_reason,created_at,buyer_id,seller_id,order_items(id,title,unit_price,quantity,product_id)'

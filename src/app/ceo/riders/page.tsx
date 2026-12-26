@@ -39,7 +39,7 @@ export default async function AdminRidersPage() {
       {orders.length ? (
         <ul className="mt-3 space-y-3">
           {orders.map((o) => {
-            const ready = o.status === 'ready_for_pickup' && o.payment_status === 'verified' && !!o.pickup_location
+            const ready = o.status === 'ready_for_pickup' && !!o.pickup_location
             const opts = free.map((r) => {
               const km = o.pickup_lat != null && o.pickup_lng != null && r.last_lat != null && r.last_lng != null ? distanceKm(o.pickup_lat, o.pickup_lng, r.last_lat, r.last_lng) : null
               return { id: r.id, km, label: `${r.rider_code} ${r.full_name}${km != null ? ` · ${km.toFixed(1)} km away` : ''}` }
@@ -48,8 +48,7 @@ export default async function AdminRidersPage() {
               <li key={o.id} className="rounded-2xl bg-white p-4">
                 <div className="flex items-center justify-between gap-2"><Link href={`/orders/${o.id}`} className="font-bold">{o.reference}</Link><StatusBadge status={o.status} /></div>
                 <p className="mt-1 text-sm text-slate-600">Pickup: {o.pickup_location ?? 'not set'} → {o.delivery_location}</p>
-                <p className="text-sm text-slate-600">Payment: {o.payment_status === 'verified' ? 'verified' : 'not verified (online payments not live yet)'}</p>
-                <div className="mt-2">{ready ? <AssignRider orderId={o.id} riders={opts} /> : <p className="text-sm text-slate-500">Not ready to assign yet.</p>}</div>
+                                <div className="mt-2">{ready ? <AssignRider orderId={o.id} riders={opts} /> : <p className="text-sm text-slate-500">Not ready to assign yet.</p>}</div>
               </li>
             )
           })}
