@@ -27,6 +27,7 @@ export async function POST(request: Request) {
   // Insert as the user so Row Level Security still decides who may post in this conversation.
   const { data, error } = await supabase.from('messages').insert({ conversation_id: conversationId, sender_id: user.id, body }).select('id').single()
   if (error) {
+    if (error.message.includes('user_blocked')) return NextResponse.json({ error: "You can't message this person." }, { status: 403 })
     const blocked = error.message.includes('contact_info_blocked')
     return NextResponse.json({ error: blocked ? CONTACT_BLOCK_MESSAGE : 'Message not sent. Please try again.', blocked }, { status: blocked ? 422 : 400 })
   }

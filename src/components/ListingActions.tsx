@@ -68,9 +68,9 @@ export function MessageSellerButton({ sellerId, productId, label = 'Message sell
     setBusy(true)
     setError('')
     const supabase = createClient()
-    const { data, error } = await supabase.rpc('start_conversation', { other_user: sellerId, about_product: productId ?? null })
+    const { data, error } = await supabase.rpc('get_or_create_chat', { p_other: sellerId, p_product: productId ?? null })
     if (error) {
-      setError(error.message.includes('not signed in') ? 'Please log in to send a message.' : 'Could not start the chat.')
+      setError(error.message.includes('not signed in') ? 'Please log in to send a message.' : error.message.includes('cannot message this') ? "You can't message this person." : error.message.includes('yourself') ? "This is your own listing." : 'Could not start the chat.')
       setBusy(false)
       return
     }
