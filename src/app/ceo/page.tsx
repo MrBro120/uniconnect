@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { requireUser } from '@/lib/auth'
+import { can, getStaff } from '@/lib/staff'
 import { timeAgo } from '@/lib/format'
 import { AnnouncementForm, ReportActions, UniversityForm, VerifyToggle } from '@/components/AdminParts'
 import { ClearPenaltyButton, PenaltySettings } from '@/components/OrderActions'
@@ -15,6 +16,9 @@ export default async function AdminPage() {
   // Server-side guard. The database rules ALSO block non-staff from every action below.
   if (!profile || !['admin', 'moderator'].includes(profile.role)) redirect('/')
 
+  const staff = await getStaff(supabase, user.id)
+  const canMod = can(staff, 'moderation'), canRiders = can(staff, 'riders'), canPay = can(staff, 'payments'), canMkt = can(staff, 'marketing'), canSet = can(staff, 'settings')
+
   const count = (table: string) => supabase.from(table).select('id', { count: 'exact', head: true })
   const [users, products, gigs, jobs, openReports, reportRows, userRows, unis] = await Promise.all([
     count('profiles'),
@@ -27,8 +31,8 @@ export default async function AdminPage() {
     supabase.from('universities').select('id,name').order('name'),
   ])
 
-  const isAdmin = profile.role === 'admin'
-  const [flashRes, flashProducts, sellersRes, pinsRes] = isAdmin
+  const isAdmin = profile.role === 'admin' && (canRiders || canPay || canMkt || canSet)
+  const [flashRes, flashProducts, sellersRes, pinsRes] = canMkt
     ? await Promise.all([
         supabase.from('flash_sales').select('id,sale_price,starts_at,ends_at,is_active,product:products(title,price,currency)').order('created_at', { ascending: false }).limit(30),
         supabase.from('products').select('id,title,price,currency').eq('status', 'active').order('created_at', { ascending: false }).limit(200),
@@ -67,7 +71,10 @@ export default async function AdminPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
-      <h1 className="text-3xl font-extrabold">CEO dashboard</h1>
+      <h1 className="text-3xl font-extrabold">{staff.isCeo ? 'CEO dashboard' : 'Staff dashboard'}</h1>
+      {!staff.isCeo && <p className="mt-1 text-sm text-slate-600">{staff.title ? `${staff.title} · ` : ''}You can see the areas the CEO gave you access to.</p>}
+      {profile.role === 'admin' && !staff.perms.length && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Your account has no permissions yet. Ask the CEO to set them.</p>}
+      {staff.isCeo && <div className="mt-3"><Link href="/ceo/team" className="inline-block rounded-xl border border-brand-600 px-4 py-2 text-sm font-bold text-brand-700">Team and permissions</Link></div>}
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
         {stats.map((s) => (
           <div key={s.label} className="rounded-2xl border border-slate-200 bg-white p-4">
@@ -77,7 +84,7 @@ export default async function AdminPage() {
         ))}
       </div>
 
-      <section className="mt-8">
+      {canMod && <section className="mt-8">
         <h2 className="text-xl font-extrabold">Reports to review</h2>
         {reports.length ? (
           <ul className="mt-3 space-y-3">
@@ -93,9 +100,9 @@ export default async function AdminPage() {
         ) : (
           <p className="mt-3 text-slate-500">No open reports. 🎉</p>
         )}
-      </section>
+      </section>}
 
-      {isAdmin && (
+      {canMkt && (
         <FlashSaleAdmin
           campaigns={(flashRes?.data ?? []) as unknown as FlashCampaign[]}
           requests={sellerRows.filter((r) => r.flash_status === 'pending')}
@@ -104,13 +111,13 @@ export default async function AdminPage() {
           sellersMissing={!!sellersRes?.error}
         />
       )}
-      {isAdmin && <TopSellingAdmin products={(flashProducts?.data ?? []) as unknown as TopProduct[]} pins={pinRows} missing={!!pinsRes?.error} />}
+      {canMkt && <TopSellingAdmin products={(flashProducts?.data ?? []) as unknown as TopProduct[]} pins={pinRows} missing={!!pinsRes?.error} />}
 
       {isAdmin && (
         <>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/ceo/riders" className="rounded-xl bg-brand-600 px-5 py-3 font-bold text-white">Riders and deliveries</Link>
-            <Link href="/ceo/payments" className="rounded-xl bg-brand-600 px-5 py-3 font-bold text-white">Payments and settlements</Link>
+            {canRiders && <Link href="/ceo/riders" className="rounded-xl bg-brand-600 px-5 py-3 font-bold text-white">Riders and deliveries</Link>}
+            {canPay && <Link href="/ceo/payments" className="rounded-xl bg-brand-600 px-5 py-3 font-bold text-white">Payments and settlements</Link>}
           </div>
           <section className="mt-8">
             <h2 className="text-xl font-extrabold">Orders</h2>
@@ -128,7 +135,7 @@ export default async function AdminPage() {
             ) : <p className="mt-3 text-slate-500">No orders yet.</p>}
           </section>
 
-          {!ordersRes?.error && (
+          {!ordersRes?.error && canSet && (
             <>
               <section className="mt-8">
                 <h2 className="text-xl font-extrabold">Stock violations and seller penalties</h2>
@@ -161,12 +168,12 @@ export default async function AdminPage() {
         </>
       )}
 
-      <div className="mt-8 grid gap-6 md:grid-cols-2">
+      {canMod && <div className="mt-8 grid gap-6 md:grid-cols-2">
         <AnnouncementForm userId={user.id} universities={unis.data ?? []} />
         <UniversityForm />
-      </div>
+      </div>}
 
-      <section className="mt-8">
+      {canMod && <section className="mt-8">
         <h2 className="text-xl font-extrabold">Newest users</h2>
         <ul className="mt-3 space-y-2">
           {(userRows.data ?? []).map((u) => (
@@ -176,7 +183,7 @@ export default async function AdminPage() {
             </li>
           ))}
         </ul>
-      </section>
+      </section>}
     </div>
   )
 }

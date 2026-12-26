@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { requireUser } from '@/lib/auth'
+import { can, getStaff } from '@/lib/staff'
 import { formatPrice, timeAgo } from '@/lib/format'
 import { CommissionForm, RefundForm, SettlementPaidButton } from '@/components/PaymentParts'
 import { DuePaidButton, ResolvePayment } from '@/components/MomoParts'
@@ -9,8 +10,7 @@ export const metadata = { title: 'Payments and settlements' }
 
 export default async function AdminPaymentsPage() {
   const { supabase, user } = await requireUser('/ceo/payments')
-  const { data: me } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle()
-  if (me?.role !== 'admin') redirect('/')
+  if (!can(await getStaff(supabase, user.id), 'payments')) redirect('/ceo')
 
   const [pays, sets, rates, events, refunds, dues, open] = await Promise.all([
     supabase.from('payments').select('id,reference,amount,currency,status,provider,created_at,order:orders(reference)').order('created_at', { ascending: false }).limit(30),

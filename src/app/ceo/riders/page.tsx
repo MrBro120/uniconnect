@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { requireUser } from '@/lib/auth'
+import { can, getStaff } from '@/lib/staff'
 import { timeAgo } from '@/lib/format'
 import { distanceKm, viewLink } from '@/lib/maps'
 import { AssignRider, LedgerForm, OverrideButtons, RiderStatusButtons } from '@/components/RiderParts'
@@ -12,8 +13,7 @@ interface Rider { id: string; rider_code: string; full_name: string; phone: stri
 
 export default async function AdminRidersPage() {
   const { supabase, user } = await requireUser('/ceo/riders')
-  const { data: me } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle()
-  if (me?.role !== 'admin') redirect('/')
+  if (!can(await getStaff(supabase, user.id), 'riders')) redirect('/ceo')
 
   const [{ data: rd, error }, { data: ord }, { data: dels }, { data: earn }] = await Promise.all([
     supabase.from('riders').select('*').order('created_at', { ascending: false }),
